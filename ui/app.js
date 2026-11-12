@@ -687,9 +687,9 @@ function renderHistorique() {
         'Les réglages que vous activerez apparaîtront ici, avec un bouton pour les annuler.'));
     } else {
       const undoable = items.filter((t) => t.reversible);
-      action.replaceChildren(undoable.length > 1
-        ? h('button', { class: 'btn', type: 'button', onclick: () => confirmUndoAll(undoable.map((t) => t.id)) }, 'Tout annuler')
-        : null);
+      action.replaceChildren(...(undoable.length > 1
+        ? [h('button', { class: 'btn', type: 'button', onclick: () => confirmUndoAll(undoable.map((t) => t.id)) }, 'Tout annuler')]
+        : []));
       body.replaceChildren(h('div', { class: 'list' }, items.map((t) => {
         const where = [moduleOf(t.module).label, when(t.appliedAt)].filter(Boolean).join(', ');
         const extra = !t.reversible

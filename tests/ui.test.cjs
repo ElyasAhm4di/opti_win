@@ -25,6 +25,8 @@ async function withApp(options, run) {
     await page.waitForSelector('.board');
     await run(page, mock);
     assert.deepEqual(problems, [], 'aucune erreur dans la console');
+    const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN|\[object Object\])/g) || []).join(', '));
+    assert.equal(stray, '', 'aucune valeur brute affichée à l’écran');
   } finally {
     await browser.close();
     await mock.close();
@@ -152,8 +154,21 @@ const sw = (page, id) => page.locator(`.row[data-id="${id}"] .switch`);
     await page.waitForSelector('.h-row');
     assert.equal(await page.locator('.h-row').count(), 1);
     assert.match(await page.locator('.h-row').innerText(), /Écran de verrouillage sans messages/);
+    assert.equal(await page.locator('.head-action').innerText(), '', 'pas de « Tout annuler » pour une seule ligne');
     await shot(page, 'historique');
     await page.locator('.h-row').getByRole('button').click();
+    await page.waitForSelector('.empty');
+    // Avec plusieurs modifications : « Tout annuler » demande confirmation puis vide la liste.
+    await page.click('a[href="#/"]');
+    await page.getByRole('button', { name: 'Passer en revue et activer' }).click();
+    await page.locator('dialog[open]').getByRole('button', { name: /^Activer/ }).click();
+    await page.waitForFunction(() => document.querySelector('#main h1').textContent === 'Tout est en ordre');
+    await page.click('a[href="#/historique"]');
+    await page.waitForSelector('.h-row');
+    assert.equal(await page.locator('.h-row').count(), 13);
+    await page.getByRole('button', { name: 'Tout annuler' }).click();
+    assert.match(await page.locator('dialog[open]').innerText(), /Annuler 13 modifications \?/);
+    await page.locator('dialog[open]').getByRole('button', { name: 'Tout annuler' }).click();
     await page.waitForSelector('.empty');
   });
 

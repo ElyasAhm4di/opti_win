@@ -396,6 +396,7 @@ main {
   gap: 12px 20px;
   margin-top: 22px;
 }
+.hero-actions:empty { display: none; }
 .hint { max-width: 44ch; color: var(--text-2); font-size: 13px; line-height: 18px; }
 
 .notice {
