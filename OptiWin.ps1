@@ -1,13 +1,13 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    OptiWin : audite et améliore l'ergonomie de Windows (Explorateur, menu Démarrer, recherche,
-    interruptions publicitaires, terminal, applis préinstallées).
+    OptiWin en ligne de commande : audite et améliore l'ergonomie de Windows.
+    Pour l'interface graphique, lancez OptiWin.cmd.
 
 .DESCRIPTION
     Sans paramètre, OptiWin ne modifie rien : il affiche l'état de chaque réglage.
     Avant toute modification, l'état d'origine est sauvegardé dans
-    %LOCALAPPDATA%\OptiWin\etat-origine.json, ce qui permet de tout restaurer avec -Restore.
+    %LOCALAPPDATA%\OptiWin\etat-origine.json, ce qui permet de tout annuler avec -Restore.
 
 .EXAMPLE
     .\OptiWin.ps1
@@ -15,11 +15,15 @@
 
 .EXAMPLE
     .\OptiWin.ps1 -Apply
-    Applique les réglages recommandés qui ne le sont pas encore (après confirmation).
+    Active les réglages recommandés qui ne le sont pas encore (après confirmation).
+
+.EXAMPLE
+    .\OptiWin.ps1 -Apply -Module Developpeur
+    Active les réglages recommandés d'une rubrique « au choix ».
 
 .EXAMPLE
     .\OptiWin.ps1 -Apply -Id explorateur.fichiers-caches, recherche.installer-everything
-    Applique des réglages précis, y compris optionnels.
+    Active des réglages précis, y compris optionnels.
 
 .EXAMPLE
     .\OptiWin.ps1 -Restore
@@ -27,25 +31,29 @@
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
-    # Applique les réglages (recommandés par défaut).
+    # Active les réglages (recommandés par défaut).
     [switch]$Apply,
-    # Annule les réglages appliqués par OptiWin et restaure l'état d'origine.
+    # Annule les réglages activés par OptiWin et rétablit l'état d'origine.
     [switch]$Restore,
     # Liste tous les réglages disponibles.
     [switch]$List,
-    # Limite l'action à un ou plusieurs modules.
-    [ValidateSet('Explorateur', 'Interface', 'Recherche', 'Interruptions', 'Terminal', 'Applications')]
+    # Limite l'action à une ou plusieurs rubriques.
+    [ValidateSet('Explorateur', 'Bureau', 'Recherche', 'Tranquillite', 'Developpeur', 'Applications')]
     [string[]]$Module,
-    # Limite l'action à des réglages précis (jokers acceptés : 'terminal.*').
+    # Limite l'action à des réglages précis (jokers acceptés : 'developpeur.*').
     [string[]]$Id,
-    # Avec -Apply : inclut aussi les réglages optionnels.
+    # Avec -Apply : inclut aussi les réglages « au choix » (jamais les installations, désinstallations ni réglages avancés).
     [switch]$All,
     # Affiche l'explication de chaque réglage.
     [switch]$Detail,
     # Ne demande pas de confirmation.
     [switch]$Force,
     # Ne redémarre pas l'Explorateur automatiquement.
-    [switch]$NoRestart
+    [switch]$NoRestart,
+    # Usage interne (interface relancée en administrateur) : utilisateur dont « HKCU » doit être modifié.
+    [Parameter(DontShow = $true)][string]$TargetSid,
+    # Usage interne : dossier de la sauvegarde de l'état d'origine.
+    [Parameter(DontShow = $true)][string]$StateDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,19 +63,34 @@ if (@(@($Apply.IsPresent, $Restore.IsPresent, $List.IsPresent) | Where-Object { 
     throw 'Choisissez une seule action parmi -Apply, -Restore et -List.'
 }
 
-. (Join-Path $PSScriptRoot 'src\OptiWin.Core.ps1')
+. (Join-Path (Join-Path $PSScriptRoot 'src') 'OptiWin.Core.ps1')
 
-$tweaks = @(Get-OWTweakDefinitions -Root $PSScriptRoot)
+if ($TargetSid) {
+    if ($TargetSid -notmatch '^S-1-[0-9-]+$') { throw 'TargetSid invalide.' }
+    $script:OWTargetSid = $TargetSid
+}
+if ($StateDir) { Set-OWStateDir $StateDir }
+
+# Avec « powershell -File », une liste « a,b » arrive en une seule chaîne.
+if ($Id) { $Id = @($Id | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+
+$data = Get-OWData
+$tweaks = @($data.Tweaks)
 $tweakById = @{}
-foreach ($t in $tweaks) { $tweakById[$t.Id] = $t }
+foreach ($t in $tweaks) { $tweakById[[string]$t.Id] = $t }
+$optIn = @{}
+foreach ($m in $data.Modules) { $optIn[$m.Key] = [bool]$m.OptIn }
+
+function Test-Named {
+    param($Tweak)
+    foreach ($pattern in $Id) { if ($Tweak.Id -like $pattern) { return $true } }
+    return $false
+}
 
 function Test-Selected {
     param($Tweak)
     if ($Module -and ($Module -notcontains $Tweak.Module)) { return $false }
-    if ($Id) {
-        foreach ($pattern in $Id) { if ($Tweak.Id -like $pattern) { return $true } }
-        return $false
-    }
+    if ($Id) { return (Test-Named $Tweak) }
     return $true
 }
 
@@ -93,8 +116,8 @@ if ($List) {
             Id         = $_.Id
             Recommande = if ($_.Recommended) { 'oui' } else { '' }
             Admin      = if ($_.Admin) { 'oui' } else { '' }
-            Reversible = if ($_.Reversible) { 'oui' } else { 'non' }
-            Titre      = $_.Title
+            Annulable  = if ($_.Reversible) { 'oui' } else { 'non' }
+            Titre      = (Get-OWTitle $_)
         }
     } | Format-Table -AutoSize | Out-Host
     return
@@ -105,41 +128,33 @@ if ($List) {
 # ---------------------------------------------------------------------------
 if ($Restore) {
     $state = Read-OWState
+    foreach ($unknown in @($state.Keys | Where-Object { -not $tweakById.ContainsKey($_) })) {
+        Write-Warning "Réglage inconnu dans la sauvegarde (ignoré) : $unknown"
+    }
     $ids = @($state.Keys | Where-Object { $tweakById.ContainsKey($_) -and (Test-Selected $tweakById[$_]) })
-    $unknown = @($state.Keys | Where-Object { -not $tweakById.ContainsKey($_) })
-    foreach ($u in $unknown) { Write-Warning "Réglage inconnu dans la sauvegarde (ignoré) : $u" }
-
     if ($ids.Count -eq 0) {
-        Write-Host "Rien à restaurer : OptiWin n'a rien modifié (ou tout a déjà été restauré)." -ForegroundColor Green
+        Write-Host "Rien à annuler : OptiWin n'a rien modifié (ou tout a déjà été annulé)." -ForegroundColor Green
         return
     }
-
-    # Ordre inverse de l'application.
     $ids = @($ids | Sort-Object -Property { [int]$state[$_].Order } -Descending)
+    $blocked = @($ids | Where-Object { $tweakById[$_].Admin -and -not $isAdmin })
+    $doable = @($ids | Where-Object { -not ($tweakById[$_].Admin -and -not $isAdmin) })
 
-    Write-Host 'Réglages à restaurer :' -ForegroundColor Cyan
-    foreach ($i in $ids) {
-        $note = ''
-        if ($tweakById[$i].Admin -and -not $isAdmin) { $note = '  (ignoré : relancez en administrateur)' }
-        Write-Host "  - $($tweakById[$i].Title)  [$i]$note"
-    }
-    if ($WhatIfPreference) { return }
-    if (-not (Confirm-OW 'Restaurer ces réglages ?')) { Write-Host 'Annulé.'; return }
+    Write-Host 'Réglages à annuler :' -ForegroundColor Cyan
+    foreach ($i in $doable) { Write-Host "  - $(Get-OWTitle $tweakById[$i])  [$i]" }
+    foreach ($i in $blocked) { Write-Host "  - $(Get-OWTitle $tweakById[$i])  [$i]  (ignoré : relancez en administrateur)" -ForegroundColor Yellow }
+    if ($WhatIfPreference -or $doable.Count -eq 0) { return }
+    if (-not (Confirm-OW 'Annuler ces réglages ?')) { Write-Host 'Abandonné.'; return }
 
     $restarts = @()
-    foreach ($i in $ids) {
-        $t = $tweakById[$i]
-        if ($t.Admin -and -not $isAdmin) { continue }
-        try {
-            Invoke-OWTweakUndo $t $state[$i].Backup
-            $state.Remove($i)
-            Save-OWState $state
-            if ($t.Restart) { $restarts += $t.Restart }
-            Write-Host "  [restauré] $($t.Title)" -ForegroundColor Green
+    foreach ($r in (Invoke-OWUndo -Ids $doable -TweakById $tweakById)) {
+        $t = $tweakById[$r.Id]
+        if ($r.Ok) {
+            if ($t.Restart) { $restarts += [string]$t.Restart }
+            Write-Host "  [annulé]  $(Get-OWTitle $t)" -ForegroundColor Green
+            if (-not $t.Reversible) { Write-Host '            Ce réglage ne se rétablit pas automatiquement (voir le README).' -ForegroundColor Yellow }
         }
-        catch {
-            Write-Host "  [ERREUR]   $($t.Title) : $($_.Exception.Message)" -ForegroundColor Red
-        }
+        else { Write-Host "  [ERREUR]  $(Get-OWTitle $t) : $($r.Error)" -ForegroundColor Red }
     }
     Write-OWRestartNotes -Restarts $restarts -NoRestart:$NoRestart
     return
@@ -152,38 +167,45 @@ Write-Host "Analyse de $($selected.Count) réglages (Windows build $build$(if ($
 $results = @(foreach ($t in $selected) { Get-OWTweakStatus -Tweak $t -Build $build })
 
 if (-not $Apply) {
-    Write-OWReport -Results $results -Detail:$Detail
+    Write-OWReport -Results $results -Modules $data.Modules -Detail:$Detail -CountOptIn:([bool]($Module -or $Id))
     Write-Host ''
-    Write-Host 'Pour appliquer les recommandations :  .\OptiWin.ps1 -Apply' -ForegroundColor Cyan
-    Write-Host 'Pour voir les explications :          .\OptiWin.ps1 -Detail'
-    Write-Host 'Pour tout annuler ensuite :           .\OptiWin.ps1 -Restore'
+    Write-Host 'Pour activer les réglages recommandés :  .\OptiWin.ps1 -Apply' -ForegroundColor Cyan
+    Write-Host 'Pour voir les explications :             .\OptiWin.ps1 -Detail'
+    Write-Host 'Pour tout annuler ensuite :              .\OptiWin.ps1 -Restore'
+    Write-Host "Pour l'interface graphique :             OptiWin.cmd"
     return
 }
 
 # ---------------------------------------------------------------------------
 # -Apply
 # ---------------------------------------------------------------------------
-$candidates = @($results | Where-Object {
-        if ($_.Status -eq 'AFaire') { return $true }
-        if ($_.Status -eq 'Optionnel') { return [bool]($Id -or $All) }
-        return $false
-    })
+function Test-Wanted {
+    param($Result)
+    $t = $Result.Tweak
+    if ($Result.Status -ne 'AFaire' -and $Result.Status -ne 'Optionnel') { return $false }
+    # Un réglage nommé avec -Id est toujours pris, quel que soit son type.
+    if ($Id) { return $true }
+    if ($Result.Status -eq 'AFaire') { return [bool]($All -or $Module -or -not $optIn[$t.Module]) }
+    # -All ajoute les réglages « au choix », jamais les installations, désinstallations ni réglages avancés.
+    return [bool]($All -and -not $t.Advanced -and $t.Kind -ne 'Winget' -and $t.Kind -ne 'Appx')
+}
+
+$candidates = @($results | Where-Object { Test-Wanted $_ })
 $blocked = @($candidates | Where-Object { $_.Admin -and -not $isAdmin })
 $targets = @($candidates | Where-Object { -not ($_.Admin -and -not $isAdmin) })
 
-$errors = @($results | Where-Object { $_.Status -eq 'Erreur' })
-foreach ($e in $errors) { Write-Host "  [ERREUR] $($e.Title) : $($e.Reason)" -ForegroundColor Red }
-
+foreach ($e in @($results | Where-Object { $_.Status -eq 'Erreur' })) {
+    Write-Host "  [ERREUR] $($e.Title) : $($e.Reason)" -ForegroundColor Red
+}
 if ($blocked.Count -gt 0) {
     Write-Host ''
-    Write-Host 'Ces réglages nécessitent une console administrateur et seront ignorés :' -ForegroundColor Yellow
+    Write-Host 'Ces réglages demandent une console administrateur et sont ignorés :' -ForegroundColor Yellow
     foreach ($b in $blocked) { Write-Host "  - $($b.Title)  [$($b.Id)]" }
 }
-
 if ($targets.Count -eq 0) {
     Write-Host ''
-    Write-Host 'Rien à appliquer : tout est déjà en ordre pour cette sélection.' -ForegroundColor Green
-    if (-not $All -and -not $Id) { Write-Host 'Les réglages optionnels : .\OptiWin.ps1 -Apply -All, ou -Id <identifiant>.' }
+    Write-Host 'Rien à activer : tout est déjà en ordre pour cette sélection.' -ForegroundColor Green
+    if (-not $All -and -not $Id) { Write-Host 'Pour les réglages au choix : .\OptiWin.ps1 -Apply -All, ou -Id <identifiant>.' }
     return
 }
 
@@ -192,41 +214,24 @@ Write-Host "Modifications prévues ($($targets.Count)) :" -ForegroundColor Cyan
 foreach ($r in $targets) {
     Write-Host "  - $($r.Title)  [$($r.Id)]"
     if ($Detail -and $r.Tweak.Why) { Write-Host "      $($r.Tweak.Why)" -ForegroundColor DarkGray }
-    if (-not $r.Tweak.Reversible) { Write-Host '      Non restaurable automatiquement.' -ForegroundColor Yellow }
+    if (-not $r.Tweak.Reversible) { Write-Host "      Ne s'annule pas automatiquement." -ForegroundColor Yellow }
     if ($r.Tweak.Warning) { Write-Host "      Attention : $($r.Tweak.Warning)" -ForegroundColor Yellow }
 }
 if ($WhatIfPreference) { return }
-if (-not (Confirm-OW 'Appliquer ces modifications ?')) { Write-Host 'Annulé.'; return }
-
-$state = Read-OWState
-$order = 0
-foreach ($v in $state.Values) { if ([int]$v.Order -gt $order) { $order = [int]$v.Order } }
+if (-not (Confirm-OW 'Activer ces réglages ?')) { Write-Host 'Abandonné.'; return }
 
 $restarts = @()
 $okCount = 0
-foreach ($r in $targets) {
-    $t = $r.Tweak
-    try {
-        # L'état d'origine n'est enregistré qu'une fois : une nouvelle application ne l'écrase pas.
-        if (-not $state.ContainsKey($t.Id)) {
-            $order++
-            $state[$t.Id] = @{
-                AppliedAt = (Get-Date).ToString('s')
-                Order     = $order
-                Backup    = (Get-OWTweakBackup $t)
-            }
-            Save-OWState $state
-        }
-        Invoke-OWTweakApply $t
-        if ($t.Restart) { $restarts += $t.Restart }
+foreach ($r in (Invoke-OWApply -Tweaks @($targets | ForEach-Object { $_.Tweak }))) {
+    $t = $tweakById[$r.Id]
+    if ($r.Ok) {
         $okCount++
-        Write-Host "  [appliqué] $($t.Title)" -ForegroundColor Green
+        if ($t.Restart) { $restarts += [string]$t.Restart }
+        Write-Host "  [activé]  $(Get-OWTitle $t)" -ForegroundColor Green
     }
-    catch {
-        Write-Host "  [ERREUR]   $($t.Title) : $($_.Exception.Message)" -ForegroundColor Red
-    }
+    else { Write-Host "  [ERREUR]  $(Get-OWTitle $t) : $($r.Error)" -ForegroundColor Red }
 }
 
 Write-Host ''
-Write-Host "$okCount / $($targets.Count) réglages appliqués. Sauvegarde : $script:OWStateFile" -ForegroundColor Cyan
+Write-Host "$okCount / $($targets.Count) réglages activés. Sauvegarde : $script:OWStateFile" -ForegroundColor Cyan
 Write-OWRestartNotes -Restarts $restarts -NoRestart:$NoRestart

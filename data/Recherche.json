@@ -1,0 +1,67 @@
+{
+  "key": "Recherche",
+  "label": "Recherche",
+  "description": "Trouver ce que vous cherchez, sans détour par Internet.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "recherche.sans-web",
+      "section": "Recherche de Windows",
+      "title": "Recherche sans résultats Internet",
+      "why": "La recherche du menu Démarrer ne montre que ce qui est sur votre PC : plus rapide, et vos frappes ne partent plus vers Bing.",
+      "recommended": true,
+      "admin": true,
+      "restart": "Explorer",
+      "preview": "recherche",
+      "registry": [
+        { "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "type": "DWord", "value": 1 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "BingSearchEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "recherche.sans-points-forts",
+      "section": "Recherche de Windows",
+      "title": "Recherche sans illustrations du jour",
+      "why": "Retire les images et actualités affichées dans la zone de recherche.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", "name": "IsDynamicSearchBoxEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "recherche.sans-cloud",
+      "section": "Recherche de Windows",
+      "title": "Chercher uniquement sur ce PC",
+      "why": "N'inclut plus OneDrive ni Outlook en ligne dans les résultats.",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", "name": "IsMSACloudSearchEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", "name": "IsAADCloudSearchEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "recherche.sans-historique",
+      "section": "Recherche de Windows",
+      "title": "Ne pas garder l'historique des recherches",
+      "why": "Vos recherches passées ne sont plus proposées.",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings", "name": "IsDeviceSearchHistoryEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "recherche.installer-everything",
+      "section": "Outils à installer",
+      "title": "Everything : trouver un fichier instantanément",
+      "why": "Un petit logiciel gratuit qui retrouve n'importe quel fichier du disque en tapant quelques lettres.",
+      "kind": "Winget",
+      "packageId": "voidtools.Everything"
+    },
+    {
+      "id": "recherche.installer-powertoys",
+      "section": "Outils à installer",
+      "title": "PowerToys : tout lancer au clavier",
+      "why": "L'outil gratuit de Microsoft : un lanceur rapide (Alt+Espace) et des dizaines d'aides pour ranger les fenêtres.",
+      "kind": "Winget",
+      "packageId": "Microsoft.PowerToys"
+    }
+  ]
+}
