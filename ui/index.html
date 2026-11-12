@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>OptiWin</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+
+  <div class="app">
+    <header class="rail">
+      <div class="brand">
+        <span class="mini on" aria-hidden="true"><i></i></span>
+        <span class="brand-name">OptiWin</span>
+      </div>
+
+      <label class="search">
+        <span class="search-icon" id="search-icon" aria-hidden="true"></span>
+        <input id="search" type="search" placeholder="Rechercher un réglage" aria-label="Rechercher un réglage" autocomplete="off" spellcheck="false">
+      </label>
+
+      <nav id="nav" class="nav" aria-label="Rubriques"></nav>
+
+      <div class="rail-foot">
+        <nav id="nav-foot" class="nav" aria-label="Suivi"></nav>
+        <p id="system" class="system"></p>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <div id="bar" class="bar" role="status" hidden></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <div id="tip" class="tip" aria-hidden="true" hidden></div>
+
+  <noscript>OptiWin a besoin de JavaScript pour s'afficher.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

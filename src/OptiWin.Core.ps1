@@ -1,55 +1,116 @@
 ﻿#requires -Version 5.1
-# Moteur d'OptiWin : registre, sauvegarde de l'état d'origine, audit, application, restauration.
-# Compatible Windows PowerShell 5.1 et PowerShell 7. Ce fichier est chargé par OptiWin.ps1 (dot-source).
+# Moteur d'OptiWin : lecture des réglages (data/*.json), registre, sauvegarde de l'état d'origine,
+# audit, application, annulation. Compatible Windows PowerShell 5.1 et PowerShell 7.
+# Chargé par OptiWin.ps1 (ligne de commande) et OptiWin.Gui.ps1 (interface).
 
-$script:OWModules = @('Explorateur', 'Interface', 'Recherche', 'Interruptions', 'Terminal', 'Applications')
+$script:OWRoot = Split-Path -Parent $PSScriptRoot
+$script:OWModuleKeys = @('Explorateur', 'Bureau', 'Recherche', 'Tranquillite', 'Developpeur', 'Applications')
 
 $script:OWStateDir = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'OptiWin' } else { Join-Path ([IO.Path]::GetTempPath()) 'OptiWin' }
 $script:OWStateFile = Join-Path $script:OWStateDir 'etat-origine.json'
 
-# ---------------------------------------------------------------------------
-# Définitions
-# ---------------------------------------------------------------------------
+# Quand OptiWin est relancé en administrateur pour un réglage système, « HKCU » doit rester la ruche
+# de l'utilisateur d'origine, même si l'élévation s'est faite avec un autre compte.
+$script:OWTargetSid = $null
 
-function New-OWReg {
-    # Décrit une valeur de registre à imposer. Path au format 'HKCU\...' ou 'HKLM\...'.
-    # Name '' désigne la valeur « (par défaut) » de la clé.
-    param(
-        [string]$Path,
-        [string]$Name,
-        [ValidateSet('DWord', 'QWord', 'String', 'ExpandString')][string]$Type,
-        $Value
-    )
-    @{ Path = $Path; Name = $Name; Type = $Type; Value = $Value }
+function Set-OWStateDir {
+    param([string]$Path)
+    $script:OWStateDir = $Path
+    $script:OWStateFile = Join-Path $Path 'etat-origine.json'
 }
 
-function Get-OWTweakDefinitions {
-    param([Parameter(Mandatory = $true)][string]$Root)
+# ---------------------------------------------------------------------------
+# Définitions (data/*.json)
+# ---------------------------------------------------------------------------
 
-    $all = New-Object System.Collections.Generic.List[object]
-    foreach ($module in $script:OWModules) {
-        $file = Join-Path $Root "tweaks\$module.ps1"
-        if (-not (Test-Path -LiteralPath $file)) { continue }
-        foreach ($t in @(& $file)) {
-            if ($null -eq $t) { continue }
-            $t.Module = $module
-            if (-not $t.ContainsKey('Kind')) {
-                $t.Kind = if ($t.ContainsKey('Registry')) { 'Registry' } else { 'Custom' }
+function ConvertTo-OWHashtable {
+    param($Object)
+    $table = @{}
+    foreach ($p in $Object.PSObject.Properties) { $table[$p.Name] = $p.Value }
+    return $table
+}
+
+function Get-OWData {
+    # Renvoie @{ Modules = ...; Tweaks = ... } à partir des fichiers data/<Module>.json.
+    param([string]$Root = $script:OWRoot)
+
+    $modules = New-Object System.Collections.Generic.List[object]
+    $tweaks = New-Object System.Collections.Generic.List[object]
+    $seen = @{}
+
+    foreach ($key in $script:OWModuleKeys) {
+        $file = Join-Path (Join-Path $Root 'data') "$key.json"
+        $doc = [IO.File]::ReadAllText($file) | ConvertFrom-Json
+        $modules.Add(@{
+                Key         = [string]$doc.key
+                Label       = [string]$doc.label
+                Description = [string]$doc.description
+                OptIn       = [bool]$doc.optIn
+            })
+
+        foreach ($raw in @($doc.tweaks)) {
+            $t = ConvertTo-OWHashtable $raw
+            $id = [string]$t['Id']
+            if (-not $id) { throw "$key.json : un réglage n'a pas d'identifiant." }
+            if ($seen.ContainsKey($id)) { throw "Identifiant de réglage en double : $id" }
+            $seen[$id] = $true
+
+            $t['Module'] = [string]$doc.key
+            if (-not $t.ContainsKey('Kind')) { $t['Kind'] = 'Registry' }
+            foreach ($flag in 'Recommended', 'Admin', 'Advanced') { $t[$flag] = [bool]$t[$flag] }
+            if ($t.ContainsKey('Reversible')) { $t['Reversible'] = [bool]$t['Reversible'] }
+            else { $t['Reversible'] = ($t['Kind'] -ne 'Appx') }
+            if (-not $t.ContainsKey('MinBuild')) { $t['MinBuild'] = 0 }
+
+            switch ($t['Kind']) {
+                'Registry' {
+                    $t['Registry'] = @($t['Registry'])
+                    if ($t['Registry'].Count -eq 0) { throw "$id : aucune valeur de registre définie." }
+                }
+                'Custom' {
+                    if (-not $script:OWHandlers.ContainsKey([string]$t['Handler'])) { throw "$id : gestionnaire inconnu « $($t['Handler']) »." }
+                }
+                'Winget' { if (-not $t['PackageId']) { throw "$id : packageId manquant." } }
+                'Appx' { if (-not $t['PackageName']) { throw "$id : packageName manquant." } }
+                default { throw "$id : type de réglage inconnu « $($t['Kind']) »." }
             }
-            foreach ($flag in 'Recommended', 'Admin') {
-                if (-not $t.ContainsKey($flag)) { $t[$flag] = $false }
+            if ($t['Precondition'] -and -not $script:OWPreconditions.ContainsKey([string]$t['Precondition'])) {
+                throw "$id : condition inconnue « $($t['Precondition']) »."
             }
-            if (-not $t.ContainsKey('Reversible')) { $t.Reversible = ($t.Kind -ne 'Appx') }
-            if (-not $t.ContainsKey('MinBuild')) { $t.MinBuild = 0 }
-            $all.Add($t)
+            if ($t['Satisfied'] -and -not $script:OWSatisfied.ContainsKey([string]$t['Satisfied'])) {
+                throw "$id : test inconnu « $($t['Satisfied']) »."
+            }
+            $tweaks.Add($t)
         }
     }
+    return @{ Modules = $modules.ToArray(); Tweaks = $tweaks.ToArray() }
+}
 
-    $dupes = @($all | Group-Object -Property { $_.Id } | Where-Object { $_.Count -gt 1 })
-    if ($dupes.Count -gt 0) {
-        throw "Identifiants de réglage en double : $(($dupes | ForEach-Object { $_.Name }) -join ', ')"
+function Get-OWTitle {
+    # Titre complet pour la ligne de commande (l'interface affiche un bouton à la place du verbe).
+    param($Tweak)
+    switch ($Tweak.Kind) {
+        'Appx' { return "Désinstaller $($Tweak.Title)" }
+        'Winget' { return "Installer $($Tweak.Title)" }
+        default { return [string]$Tweak.Title }
     }
-    return $all.ToArray()
+}
+
+function Get-OWTechLines {
+    # Ce que le réglage fait concrètement, affiché dans le détail de l'interface.
+    param($Tweak)
+    switch ($Tweak.Kind) {
+        'Registry' {
+            return @($Tweak.Registry | ForEach-Object {
+                    $name = if ($_.Name -eq '') { '(par défaut)' } else { $_.Name }
+                    $value = if ([string]$_.Value -eq '') { '""' } else { $_.Value }
+                    "$($_.Path)\$name = $value"
+                })
+        }
+        'Winget' { return @("Installe le paquet « $($Tweak.PackageId) » avec winget, le gestionnaire de paquets de Windows.") }
+        'Appx' { return @("Désinstalle le paquet « $($Tweak.PackageName) » pour votre compte uniquement.") }
+        default { return @([string]$Tweak.Detail) }
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -59,12 +120,16 @@ function Get-OWTweakDefinitions {
 function Split-OWRegPath {
     param([string]$Path)
     $parts = $Path -split '\\', 2
-    $hive = switch ($parts[0]) {
-        'HKCU' { [Microsoft.Win32.RegistryHive]::CurrentUser }
-        'HKLM' { [Microsoft.Win32.RegistryHive]::LocalMachine }
+    switch ($parts[0]) {
+        'HKCU' {
+            if ($script:OWTargetSid) {
+                return [pscustomobject]@{ Hive = [Microsoft.Win32.RegistryHive]::Users; SubKey = "$($script:OWTargetSid)\$($parts[1])" }
+            }
+            return [pscustomobject]@{ Hive = [Microsoft.Win32.RegistryHive]::CurrentUser; SubKey = $parts[1] }
+        }
+        'HKLM' { return [pscustomobject]@{ Hive = [Microsoft.Win32.RegistryHive]::LocalMachine; SubKey = $parts[1] } }
         default { throw "Ruche de registre non supportée : $($parts[0])" }
     }
-    [pscustomobject]@{ Hive = $hive; SubKey = $parts[1] }
 }
 
 function Open-OWBaseKey {
@@ -217,7 +282,6 @@ function Get-OWBuild {
 }
 
 function Restart-OWExplorer {
-    Write-Host "Redémarrage de l'Explorateur Windows..." -ForegroundColor Cyan
     Get-Process -Name explorer -ErrorAction SilentlyContinue | Stop-Process -Force
     Start-Sleep -Seconds 3
     if (-not (Get-Process -Name explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
@@ -244,10 +308,10 @@ function Invoke-OWWinget {
     param([ValidateSet('install', 'uninstall')][string]$Verb, [string]$PackageId)
     $ErrorActionPreference = 'Continue'
     if ($Verb -eq 'install') {
-        & winget.exe install --id $PackageId --exact --silent --accept-package-agreements --accept-source-agreements | Out-Host
+        $null = & winget.exe install --id $PackageId --exact --silent --accept-package-agreements --accept-source-agreements 2>&1
     }
     else {
-        & winget.exe uninstall --id $PackageId --exact --silent | Out-Host
+        $null = & winget.exe uninstall --id $PackageId --exact --silent 2>&1
     }
     if ($LASTEXITCODE -ne 0) { throw "winget $Verb $PackageId a échoué (code $LASTEXITCODE)." }
 }
@@ -271,7 +335,8 @@ $script:OWProfileEnd = '# <<< OptiWin <<<'
 
 # Contenu volontairement en ASCII : le profil doit se lire correctement quel que soit l'encodage.
 $script:OWProfileBody = @'
-# Bloc gere par OptiWin. Pour le retirer : .\OptiWin.ps1 -Restore -Id terminal.profil-powershell
+# Bloc gere par OptiWin. Pour le retirer : Historique d'OptiWin, ou
+#   .\OptiWin.ps1 -Restore -Id developpeur.profil-powershell
 
 # UTF-8 pour les programmes externes (accents corrects dans git, python, node...).
 try {
@@ -319,8 +384,8 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
 function Get-OWProfilePaths {
     $docs = [Environment]::GetFolderPath('MyDocuments')
     return @(
-        (Join-Path $docs 'WindowsPowerShell\profile.ps1'),
-        (Join-Path $docs 'PowerShell\profile.ps1')
+        (Join-Path (Join-Path $docs 'WindowsPowerShell') 'profile.ps1'),
+        (Join-Path (Join-Path $docs 'PowerShell') 'profile.ps1')
     )
 }
 
@@ -414,11 +479,85 @@ function Remove-OWProfileBlock {
 
 function Get-OWPythonStoreStubs {
     if (-not $env:LOCALAPPDATA) { return }
-    $dir = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
+    $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'Microsoft') 'WindowsApps'
     foreach ($name in 'python.exe', 'python3.exe') {
         $p = Join-Path $dir $name
         # File.Exists ne suit pas le point d'analyse (alias d'exécution d'application).
         if ([IO.File]::Exists($p)) { $p }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# Comportements nommés dans data/*.json : "handler", "precondition", "satisfied"
+# ---------------------------------------------------------------------------
+
+# Réglages qui ne sont pas de simples valeurs de registre.
+$script:OWHandlers = @{
+    'profil-powershell' = @{
+        Test   = { param($Tweak) Test-OWProfileBlock }
+        Backup = { param($Tweak) Get-OWProfileBackup }
+        Apply  = { param($Tweak) Set-OWProfileBlock }
+        Undo   = { param($Tweak, $State) Remove-OWProfileBlock -State $State }
+    }
+    'alias-python'      = @{
+        Test   = { param($Tweak) @(Get-OWPythonStoreStubs).Count -eq 0 }
+        Backup = { param($Tweak) @{ Removed = @(Get-OWPythonStoreStubs) } }
+        Apply  = { param($Tweak) foreach ($p in @(Get-OWPythonStoreStubs)) { [IO.File]::Delete($p) } }
+        Undo   = { param($Tweak, $State) }
+    }
+    'git-longpaths'     = @{
+        Test   = { param($Tweak) [string](& git.exe config --global --get core.longpaths) -eq 'true' }
+        Backup = { param($Tweak) @{ Previous = [string](& git.exe config --global --get core.longpaths) } }
+        Apply  = {
+            param($Tweak)
+            & git.exe config --global core.longpaths true
+            if ($LASTEXITCODE -ne 0) { throw 'git config a échoué.' }
+        }
+        Undo   = {
+            param($Tweak, $State)
+            if ($State.Previous) { & git.exe config --global core.longpaths $State.Previous }
+            else { & git.exe config --global --unset core.longpaths }
+        }
+    }
+}
+
+# Conditions : renvoient la raison pour laquelle le réglage ne concerne pas ce PC, ou rien.
+$script:OWPreconditions = @{
+    'windows-terminal'       = {
+        param($Tweak)
+        if (-not (Get-Command wt.exe -ErrorAction SilentlyContinue)) { "Windows Terminal n'est pas installé" }
+    }
+    'git'                    = {
+        param($Tweak)
+        if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { "Git n'est pas installé" }
+    }
+    'python-store-absent'    = {
+        param($Tweak)
+        if (-not $env:LOCALAPPDATA) { return 'dossier LOCALAPPDATA introuvable' }
+        $dir = Join-Path (Join-Path $env:LOCALAPPDATA 'Microsoft') 'WindowsApps'
+        if (Get-ChildItem -LiteralPath $dir -Directory -Filter 'PythonSoftwareFoundation.Python*' -ErrorAction SilentlyContinue) {
+            'Python vient du Microsoft Store : ces raccourcis sont les bons'
+        }
+    }
+    'accessibilite-inactive' = {
+        param($Tweak)
+        foreach ($e in $Tweak.Registry) {
+            $cur = Get-OWRegEntry $e.Path $e.Name
+            if ($cur.ValueExists -and (([int]$cur.Value) -band 1)) {
+                return "une aide à la saisie au clavier est activée sur ce PC, OptiWin n'y touche pas"
+            }
+        }
+    }
+}
+
+# Autres états qui valent « déjà en place ».
+$script:OWSatisfied = @{
+    # Depuis Windows 11 22H2, « Laisser Windows décider » choisit déjà Windows Terminal.
+    'terminal-auto' = {
+        param($Tweak)
+        if ((Get-OWBuild) -lt 22621) { return $false }
+        $e = Get-OWRegEntry 'HKCU\Console\%%Startup' 'DelegationTerminal'
+        return ((-not $e.ValueExists) -or ([string]$e.Value -eq '{00000000-0000-0000-0000-000000000000}'))
     }
 }
 
@@ -435,7 +574,10 @@ function Test-OWTweak {
         }
         'Winget' { return (Test-OWWingetInstalled $Tweak.PackageId) }
         'Appx' { return (-not (Test-OWAppxInstalled $Tweak.PackageName)) }
-        default { return [bool](& $Tweak.Test $Tweak | Select-Object -Last 1) }
+        default {
+            $handler = $script:OWHandlers[[string]$Tweak.Handler]
+            return [bool](& $handler.Test $Tweak | Select-Object -Last 1)
+        }
     }
 }
 
@@ -459,8 +601,8 @@ function Get-OWTweakBackup {
         'Winget' { return @{ Installed = (Test-OWWingetInstalled $Tweak.PackageId) } }
         'Appx' { return @{ Installed = (Test-OWAppxInstalled $Tweak.PackageName) } }
         default {
-            if ($Tweak.Backup) { return (& $Tweak.Backup $Tweak | Select-Object -Last 1) }
-            return @{}
+            $handler = $script:OWHandlers[[string]$Tweak.Handler]
+            return (& $handler.Backup $Tweak | Select-Object -Last 1)
         }
     }
 }
@@ -473,7 +615,10 @@ function Invoke-OWTweakApply {
         }
         'Winget' { Invoke-OWWinget -Verb install -PackageId $Tweak.PackageId }
         'Appx' { Remove-OWAppx $Tweak.PackageName }
-        default { $null = & $Tweak.Apply $Tweak }
+        default {
+            $handler = $script:OWHandlers[[string]$Tweak.Handler]
+            $null = & $handler.Apply $Tweak
+        }
     }
 }
 
@@ -490,22 +635,23 @@ function Invoke-OWTweakUndo {
             }
         }
         'Winget' { if (-not $State.Installed) { Invoke-OWWinget -Verb uninstall -PackageId $Tweak.PackageId } }
-        'Appx' {
-            if ($State.Installed) {
-                Write-Warning "« $($Tweak.Title) » : réinstallez l'application depuis le Microsoft Store si vous en avez besoin."
-            }
+        'Appx' { }
+        default {
+            $handler = $script:OWHandlers[[string]$Tweak.Handler]
+            $null = & $handler.Undo $Tweak $State
         }
-        default { if ($Tweak.Undo) { $null = & $Tweak.Undo $Tweak $State } }
     }
 }
 
 function Get-OWTweakStatus {
-    param($Tweak, [int]$Build)
+    # Status : Applique, AFaire, Optionnel, NonApplicable, Erreur, ou Verification (avec -SkipSlow,
+    # pour les vérifications lentes que l'interface demande ensuite une par une).
+    param($Tweak, [int]$Build, [switch]$SkipSlow)
 
     $result = [pscustomobject]@{
         Id          = $Tweak.Id
         Module      = $Tweak.Module
-        Title       = $Tweak.Title
+        Title       = (Get-OWTitle $Tweak)
         Status      = $null
         Reason      = $null
         Recommended = [bool]$Tweak.Recommended
@@ -515,21 +661,21 @@ function Get-OWTweakStatus {
 
     if ($Tweak.MinBuild -and $Build -lt $Tweak.MinBuild) {
         $result.Status = 'NonApplicable'
-        $result.Reason = "nécessite Windows build $($Tweak.MinBuild) ou plus récent"
+        $result.Reason = if ($Build -lt 22000 -and $Tweak.MinBuild -ge 22000) { 'réservé à Windows 11' } else { 'nécessite une version plus récente de Windows' }
         return $result
     }
     if ($Tweak.Kind -eq 'Winget' -and -not (Test-OWWingetAvailable)) {
         $result.Status = 'NonApplicable'
-        $result.Reason = "winget introuvable (installez « Programme d'installation d'application » depuis le Store)"
+        $result.Reason = "winget est introuvable : installez « Programme d'installation d'application » depuis le Microsoft Store"
         return $result
     }
     if ($Tweak.Kind -eq 'Appx' -and $PSVersionTable.PSEdition -eq 'Core') {
         $result.Status = 'NonApplicable'
-        $result.Reason = 'lancez OptiWin avec Windows PowerShell 5.1 (powershell.exe) pour gérer les applications'
+        $result.Reason = 'la gestion des applications demande Windows PowerShell 5.1 (powershell.exe)'
         return $result
     }
     if ($Tweak.Precondition) {
-        try { $reason = & $Tweak.Precondition $Tweak | Select-Object -Last 1 }
+        try { $reason = & $script:OWPreconditions[[string]$Tweak.Precondition] $Tweak | Select-Object -Last 1 }
         catch { $reason = "vérification impossible : $($_.Exception.Message)" }
         if ($reason) {
             $result.Status = 'NonApplicable'
@@ -537,8 +683,17 @@ function Get-OWTweakStatus {
             return $result
         }
     }
+    if ($SkipSlow -and ($Tweak.Kind -eq 'Winget' -or $Tweak.Kind -eq 'Appx')) {
+        $result.Status = 'Verification'
+        return $result
+    }
 
-    try { $applied = Test-OWTweak $Tweak }
+    try {
+        $applied = Test-OWTweak $Tweak
+        if (-not $applied -and $Tweak.Satisfied) {
+            $applied = [bool](& $script:OWSatisfied[[string]$Tweak.Satisfied] $Tweak | Select-Object -Last 1)
+        }
+    }
     catch {
         $result.Status = 'Erreur'
         $result.Reason = $_.Exception.Message
@@ -552,7 +707,7 @@ function Get-OWTweakStatus {
 }
 
 # ---------------------------------------------------------------------------
-# État d'origine (permet de tout restaurer, même après plusieurs applications)
+# État d'origine (permet de tout annuler, même après plusieurs passages)
 # ---------------------------------------------------------------------------
 
 function Read-OWState {
@@ -576,12 +731,73 @@ function Save-OWState {
     [IO.File]::WriteAllText($script:OWStateFile, $json, (New-Object System.Text.UTF8Encoding $false))
 }
 
+function Invoke-OWApply {
+    # Applique des réglages. L'état d'origine de chacun est enregistré avant sa première modification
+    # et n'est jamais écrasé ensuite. Renvoie un objet { Id, Ok, Error } par réglage.
+    param([object[]]$Tweaks)
+
+    $state = Read-OWState
+    $order = 0
+    foreach ($v in $state.Values) { if ([int]$v.Order -gt $order) { $order = [int]$v.Order } }
+
+    $results = foreach ($t in $Tweaks) {
+        $created = $false
+        try {
+            if (-not $state.ContainsKey($t.Id)) {
+                $order++
+                $state[$t.Id] = @{
+                    AppliedAt = (Get-Date).ToString('s')
+                    Order     = $order
+                    Backup    = (Get-OWTweakBackup $t)
+                }
+                Save-OWState $state
+                $created = $true
+            }
+            Invoke-OWTweakApply $t
+            [pscustomobject]@{ Id = $t.Id; Ok = $true; Error = $null }
+        }
+        catch {
+            $message = $_.Exception.Message
+            if ($created) {
+                # Rien ne doit rester à moitié fait : on revient en arrière et on oublie la sauvegarde.
+                if ($t.Kind -eq 'Registry') { try { Invoke-OWTweakUndo $t $state[$t.Id].Backup } catch { } }
+                $state.Remove($t.Id)
+                try { Save-OWState $state } catch { }
+            }
+            [pscustomobject]@{ Id = $t.Id; Ok = $false; Error = $message }
+        }
+    }
+    return @($results)
+}
+
+function Invoke-OWUndo {
+    # Annule des réglages appliqués par OptiWin, du plus récent au plus ancien.
+    param([string[]]$Ids, [hashtable]$TweakById)
+
+    $state = Read-OWState
+    $known = @($Ids | Where-Object { $state.ContainsKey($_) -and $TweakById.ContainsKey($_) })
+    $ordered = @($known | Sort-Object -Property { [int]$state[$_].Order } -Descending)
+
+    $results = foreach ($id in $ordered) {
+        try {
+            Invoke-OWTweakUndo $TweakById[$id] $state[$id].Backup
+            $state.Remove($id)
+            Save-OWState $state
+            [pscustomobject]@{ Id = $id; Ok = $true; Error = $null }
+        }
+        catch {
+            [pscustomobject]@{ Id = $id; Ok = $false; Error = $_.Exception.Message }
+        }
+    }
+    return @($results)
+}
+
 # ---------------------------------------------------------------------------
-# Affichage
+# Affichage en ligne de commande
 # ---------------------------------------------------------------------------
 
 function Write-OWReport {
-    param($Results, [switch]$Detail)
+    param($Results, $Modules, [switch]$Detail, [switch]$CountOptIn)
 
     $labels = @{
         Applique      = @('[OK]     ', 'Green')
@@ -591,11 +807,12 @@ function Write-OWReport {
         Erreur        = @('[ERREUR] ', 'Red')
     }
 
-    foreach ($module in $script:OWModules) {
-        $items = @($Results | Where-Object { $_.Module -eq $module })
+    foreach ($module in $Modules) {
+        $items = @($Results | Where-Object { $_.Module -eq $module.Key })
         if ($items.Count -eq 0) { continue }
         Write-Host ''
-        Write-Host "== $module ==" -ForegroundColor Cyan
+        $note = if ($module.OptIn) { '  (au choix)' } else { '' }
+        Write-Host "== $($module.Label)$note ==" -ForegroundColor Cyan
         foreach ($r in $items) {
             $label = $labels[$r.Status]
             Write-Host "  $($label[0]) " -ForegroundColor $label[1] -NoNewline
@@ -610,17 +827,22 @@ function Write-OWReport {
         }
     }
 
-    $recommended = @($Results | Where-Object { $_.Recommended -and $_.Status -ne 'NonApplicable' })
-    $done = @($recommended | Where-Object { $_.Status -eq 'Applique' })
+    $optIn = @{}
+    foreach ($module in $Modules) { $optIn[$module.Key] = $module.OptIn }
+    $counted = @($Results | Where-Object { $_.Recommended -and $_.Status -ne 'NonApplicable' -and ($CountOptIn -or -not $optIn[$_.Module]) })
+    $done = @($counted | Where-Object { $_.Status -eq 'Applique' })
     Write-Host ''
-    Write-Host "Score : $($done.Count) / $($recommended.Count) recommandations appliquées." -ForegroundColor Cyan
+    Write-Host "Score : $($done.Count) / $($counted.Count) réglages recommandés actifs." -ForegroundColor Cyan
 }
 
 function Write-OWRestartNotes {
     param([string[]]$Restarts, [switch]$NoRestart)
     if ($Restarts -contains 'Explorer') {
         if ($NoRestart) { Write-Host "Redémarrez l'Explorateur (ou fermez la session) pour voir certains changements." -ForegroundColor Yellow }
-        else { Restart-OWExplorer }
+        else {
+            Write-Host "Redémarrage de l'Explorateur Windows..." -ForegroundColor Cyan
+            Restart-OWExplorer
+        }
     }
     if ($Restarts -contains 'Session') {
         Write-Host 'Certains changements prendront effet à la prochaine ouverture de session.' -ForegroundColor Yellow

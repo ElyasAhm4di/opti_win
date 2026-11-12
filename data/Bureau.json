@@ -1,0 +1,191 @@
+{
+  "key": "Bureau",
+  "label": "Bureau et clavier",
+  "description": "Barre des tâches, menu Démarrer, fenêtres, clavier et souris.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "bureau.fin-de-tache",
+      "section": "Barre des tâches",
+      "title": "Fermer une appli bloquée depuis la barre des tâches",
+      "why": "Ajoute « Fin de tâche » au clic droit sur une icône : plus besoin du Gestionnaire des tâches.",
+      "recommended": true,
+      "minBuild": 22631,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "type": "DWord", "value": 1 }
+      ]
+    },
+    {
+      "id": "bureau.barre-a-gauche",
+      "section": "Barre des tâches",
+      "title": "Icônes de la barre des tâches à gauche",
+      "why": "Centrées, les icônes se décalent à chaque appli ouverte. À gauche, chacune garde sa place.",
+      "minBuild": 22000,
+      "preview": "barre",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.ne-jamais-combiner",
+      "section": "Barre des tâches",
+      "title": "Un bouton par fenêtre, avec son titre",
+      "why": "Chaque fenêtre ouverte a son bouton nommé : on y revient en un clic au lieu de deux.",
+      "preview": "combiner",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarGlomLevel", "type": "DWord", "value": 2 }
+      ]
+    },
+    {
+      "id": "bureau.widgets",
+      "section": "Barre des tâches",
+      "title": "Retirer les Widgets",
+      "why": "Supprime le panneau météo et actualités qui s'ouvre au survol, avec ses contenus sponsorisés.",
+      "admin": true,
+      "minBuild": 22000,
+      "restart": "Explorer",
+      "registry": [
+        { "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.bouton-copilot",
+      "section": "Barre des tâches",
+      "title": "Retirer le bouton Copilot",
+      "why": "Libère de la place. Copilot reste accessible depuis le menu Démarrer.",
+      "minBuild": 22621,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowCopilotButton", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.bouton-vue-taches",
+      "section": "Barre des tâches",
+      "title": "Retirer le bouton Vue des tâches",
+      "why": "Le raccourci Win+Tab fait la même chose.",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowTaskViewButton", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.recherche-icone",
+      "section": "Barre des tâches",
+      "title": "Réduire la recherche à une icône",
+      "why": "Récupère de la place : il suffit d'appuyer sur la touche Windows et de taper.",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", "name": "SearchboxTaskbarMode", "type": "DWord", "value": 1 }
+      ]
+    },
+    {
+      "id": "bureau.demarrer-sans-promotions",
+      "section": "Menu Démarrer",
+      "title": "Menu Démarrer sans promotions",
+      "why": "Retire les applis « suggérées » et les astuces publicitaires de la section Recommandé.",
+      "recommended": true,
+      "minBuild": 22000,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_IrisRecommendations", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.demarrer-sans-notif-compte",
+      "section": "Menu Démarrer",
+      "title": "Menu Démarrer sans relances du compte Microsoft",
+      "why": "Plus de pastilles « Sauvegardez vos fichiers » ou « Terminez la configuration ».",
+      "recommended": true,
+      "minBuild": 22621,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_AccountNotifications", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.demarrer-sans-recents",
+      "section": "Menu Démarrer",
+      "title": "Ne pas montrer les fichiers récents",
+      "why": "Pratique en partage d'écran. Vide aussi les listes de fichiers récents des applis.",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Start_TrackDocs", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.barres-defilement",
+      "section": "Fenêtres",
+      "title": "Barres de défilement toujours visibles",
+      "why": "Plus faciles à attraper, et vous voyez d'un coup d'œil où vous êtes dans la page.",
+      "recommended": true,
+      "restart": "Session",
+      "preview": "defilement",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Accessibility", "name": "DynamicScrollbars", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "bureau.alt-tab-fenetres",
+      "section": "Fenêtres",
+      "title": "Alt+Tab sans les onglets d'Edge",
+      "why": "Alt+Tab ne montre que les fenêtres, pas chaque onglet du navigateur Edge.",
+      "minBuild": 19042,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "MultiTaskingAltTabFilter", "type": "DWord", "value": 3 }
+      ]
+    },
+    {
+      "id": "bureau.menus-rapides",
+      "section": "Fenêtres",
+      "title": "Menus sans temps d'attente",
+      "why": "Les sous-menus s'ouvrent en 0,1 seconde au lieu de 0,4.",
+      "restart": "Session",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Desktop", "name": "MenuShowDelay", "type": "String", "value": "100" }
+      ]
+    },
+    {
+      "id": "bureau.raccourcis-accessibilite",
+      "section": "Clavier et souris",
+      "title": "Plus de fenêtre surprise après 5 appuis sur Maj",
+      "why": "Désactive le raccourci des touches rémanentes, déclenché par erreur en jeu ou en saisie. La fonction reste disponible dans Paramètres.",
+      "recommended": true,
+      "precondition": "accessibilite-inactive",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Accessibility\\StickyKeys", "name": "Flags", "type": "String", "value": "506" },
+        { "path": "HKCU\\Control Panel\\Accessibility\\Keyboard Response", "name": "Flags", "type": "String", "value": "122" },
+        { "path": "HKCU\\Control Panel\\Accessibility\\ToggleKeys", "name": "Flags", "type": "String", "value": "58" }
+      ]
+    },
+    {
+      "id": "bureau.historique-presse-papier",
+      "section": "Clavier et souris",
+      "title": "Retrouver vos derniers copier-coller",
+      "why": "Win+V affiche l'historique de ce que vous avez copié. Tout reste sur ce PC.",
+      "recommended": true,
+      "minBuild": 17763,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Clipboard", "name": "EnableClipboardHistory", "type": "DWord", "value": 1 }
+      ]
+    },
+    {
+      "id": "bureau.alt-maj",
+      "section": "Clavier et souris",
+      "title": "Empêcher le clavier de changer de langue tout seul",
+      "why": "Désactive Alt+Maj, qui fait passer d'AZERTY à QWERTY par accident. Win+Espace fonctionne toujours.",
+      "restart": "Session",
+      "registry": [
+        { "path": "HKCU\\Keyboard Layout\\Toggle", "name": "Hotkey", "type": "String", "value": "3" },
+        { "path": "HKCU\\Keyboard Layout\\Toggle", "name": "Language Hotkey", "type": "String", "value": "3" },
+        { "path": "HKCU\\Keyboard Layout\\Toggle", "name": "Layout Hotkey", "type": "String", "value": "3" }
+      ]
+    },
+    {
+      "id": "bureau.souris-sans-acceleration",
+      "section": "Clavier et souris",
+      "title": "Souris à vitesse constante",
+      "why": "Le même geste déplace toujours le pointeur de la même distance. Apprécié en jeu et en graphisme.",
+      "restart": "Session",
+      "registry": [
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseSpeed", "type": "String", "value": "0" },
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold1", "type": "String", "value": "0" },
+        { "path": "HKCU\\Control Panel\\Mouse", "name": "MouseThreshold2", "type": "String", "value": "0" }
+      ]
+    }
+  ]
+}

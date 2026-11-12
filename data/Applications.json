@@ -1,0 +1,17 @@
+{
+  "key": "Applications",
+  "label": "Applications",
+  "description": "Désinstaller les applis préinstallées dont vous ne vous servez pas. Elles restent disponibles dans le Microsoft Store.",
+  "optIn": true,
+  "tweaks": [
+    { "id": "applications.clipchamp", "title": "Clipchamp", "why": "Montage vidéo.", "kind": "Appx", "packageName": "Clipchamp.Clipchamp" },
+    { "id": "applications.actualites", "title": "Actualités", "why": "Fil d'actualités MSN.", "kind": "Appx", "packageName": "Microsoft.BingNews" },
+    { "id": "applications.meteo", "title": "Météo", "why": "Prévisions MSN.", "kind": "Appx", "packageName": "Microsoft.BingWeather" },
+    { "id": "applications.solitaire", "title": "Solitaire Collection", "why": "Jeux de cartes, avec publicités.", "kind": "Appx", "packageName": "Microsoft.MicrosoftSolitaireCollection" },
+    { "id": "applications.office-hub", "title": "Microsoft 365 (Office)", "why": "Raccourci vers la suite Office en ligne.", "kind": "Appx", "packageName": "Microsoft.MicrosoftOfficeHub" },
+    { "id": "applications.astuces", "title": "Astuces", "why": "Conseils d'utilisation de Windows.", "kind": "Appx", "packageName": "Microsoft.Getstarted" },
+    { "id": "applications.obtenir-aide", "title": "Obtenir de l'aide", "why": "Assistance Microsoft.", "kind": "Appx", "packageName": "Microsoft.GetHelp" },
+    { "id": "applications.hub-commentaires", "title": "Hub de commentaires", "why": "Envoi de remarques à Microsoft.", "kind": "Appx", "packageName": "Microsoft.WindowsFeedbackHub" },
+    { "id": "applications.cortana", "title": "Cortana", "why": "Ancien assistant vocal, abandonné par Microsoft.", "kind": "Appx", "packageName": "Microsoft.549981C3F5F10" }
+  ]
+}

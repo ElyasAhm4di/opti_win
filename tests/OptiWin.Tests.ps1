@@ -1,15 +1,15 @@
-﻿# Tests Pester 5 : .\tests\OptiWin.Tests.ps1 via « Invoke-Pester -Path .\tests »
+﻿# Tests Pester 5 du moteur PowerShell :  Invoke-Pester -Path .\tests
 # Ils ne modifient ni le registre ni les fichiers de l'utilisateur.
 
 BeforeAll {
     $script:Root = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $script:Root 'src\OptiWin.Core.ps1')
+    . (Join-Path (Join-Path $script:Root 'src') 'OptiWin.Core.ps1')
+    . (Join-Path (Join-Path $script:Root 'src') 'OptiWin.Server.ps1')
 }
 
 Describe 'Syntaxe' {
     It '<_> se parse sans erreur' -ForEach @(
-        'OptiWin.ps1', 'src\OptiWin.Core.ps1', 'tweaks\Explorateur.ps1', 'tweaks\Interface.ps1',
-        'tweaks\Recherche.ps1', 'tweaks\Interruptions.ps1', 'tweaks\Terminal.ps1', 'tweaks\Applications.ps1'
+        'OptiWin.ps1', 'OptiWin.Gui.ps1', 'src\OptiWin.Core.ps1', 'src\OptiWin.Server.ps1'
     ) {
         $errors = $null
         $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $script:Root $_), [ref]$null, [ref]$errors)
@@ -24,14 +24,18 @@ Describe 'Syntaxe' {
     }
 }
 
-Describe 'Définitions des réglages' {
-    BeforeAll { $script:Tweaks = @(Get-OWTweakDefinitions -Root $script:Root) }
-
-    It 'charge tous les modules' {
-        ($script:Tweaks | ForEach-Object { $_.Module } | Sort-Object -Unique).Count | Should -Be $script:OWModules.Count
+Describe 'Définitions des réglages (data/*.json)' {
+    BeforeAll {
+        $script:Data = Get-OWData -Root $script:Root
+        $script:Tweaks = @($script:Data.Tweaks)
     }
 
-    It 'chaque réglage a un identifiant préfixé par son module, un titre et une explication' {
+    It 'charge toutes les rubriques' {
+        @($script:Data.Modules).Count | Should -Be $script:OWModuleKeys.Count
+        ($script:Tweaks | ForEach-Object { $_.Module } | Sort-Object -Unique).Count | Should -Be $script:OWModuleKeys.Count
+    }
+
+    It 'chaque réglage a un identifiant préfixé par sa rubrique, un titre et une explication' {
         foreach ($t in $script:Tweaks) {
             $t.Id | Should -BeLike "$($t.Module.ToLowerInvariant()).*"
             $t.Id | Should -Match '^[a-z0-9.-]+$'
@@ -42,7 +46,6 @@ Describe 'Définitions des réglages' {
 
     It 'les entrées de registre sont valides' {
         foreach ($t in @($script:Tweaks | Where-Object { $_.Kind -eq 'Registry' })) {
-            @($t.Registry).Count | Should -BeGreaterThan 0 -Because $t.Id
             foreach ($e in $t.Registry) {
                 $e.Path | Should -Match '^HK(CU|LM)\\' -Because $t.Id
                 $e.Type | Should -BeIn @('DWord', 'QWord', 'String', 'ExpandString') -Because $t.Id
@@ -57,20 +60,45 @@ Describe 'Définitions des réglages' {
         }
     }
 
-    It 'les réglages personnalisés fournissent Test et Apply' {
-        foreach ($t in @($script:Tweaks | Where-Object { $_.Kind -eq 'Custom' })) {
-            $t.Test | Should -BeOfType [scriptblock]
-            $t.Apply | Should -BeOfType [scriptblock]
+    It 'les réglages administrateur sont de simples valeurs de registre (rejouables en mode élevé)' {
+        foreach ($t in @($script:Tweaks | Where-Object { $_.Admin })) { $t.Kind | Should -Be 'Registry' -Because $t.Id }
+    }
+
+    It 'aucune installation ni désinstallation ni réglage avancé n est recommandé' {
+        @($script:Tweaks | Where-Object { ($_.Kind -in 'Winget', 'Appx' -or $_.Advanced) -and $_.Recommended }) | Should -BeNullOrEmpty
+    }
+
+    It 'décrit concrètement ce que fait chaque réglage' {
+        foreach ($t in $script:Tweaks) {
+            $lines = @(Get-OWTechLines $t)
+            $lines.Count | Should -BeGreaterThan 0 -Because $t.Id
+            $lines | ForEach-Object { $_ | Should -Not -BeNullOrEmpty -Because $t.Id }
         }
     }
+}
 
-    It 'les installations et désinstallations nomment leur paquet' {
-        foreach ($t in @($script:Tweaks | Where-Object { $_.Kind -eq 'Winget' })) { $t.PackageId | Should -Not -BeNullOrEmpty }
-        foreach ($t in @($script:Tweaks | Where-Object { $_.Kind -eq 'Appx' })) { $t.PackageName | Should -Not -BeNullOrEmpty }
+Describe 'Données envoyées à l interface' {
+    It 'un réglage se convertit avec tous les champs attendus par ui/app.js' {
+        $data = Get-OWData -Root $script:Root
+        $t = $data.Tweaks | Where-Object { $_.Id -eq 'explorateur.extensions' }
+        $status = [pscustomobject]@{ Status = 'AFaire'; Reason = $null }
+        $dto = ConvertTo-OWTweakDto $t $status @{}
+        $json = $dto | ConvertTo-Json -Depth 8 | ConvertFrom-Json
+        foreach ($field in 'id', 'module', 'section', 'title', 'why', 'recommended', 'advanced', 'admin', 'reversible', 'kind', 'restart', 'warning', 'preview', 'tech', 'status', 'reason', 'byOptiWin', 'appliedAt') {
+            $json.PSObject.Properties.Name | Should -Contain $field
+        }
+        $json.kind | Should -Be 'Registry'
+        $json.byOptiWin | Should -BeFalse
+        @($json.tech)[0] | Should -Match 'HideFileExt = 0$'
     }
 
-    It 'aucune installation ni désinstallation n est recommandée par défaut' {
-        @($script:Tweaks | Where-Object { $_.Kind -in 'Winget', 'Appx' -and $_.Recommended }) | Should -BeNullOrEmpty
+    It 'la date d application reste au format ISO' {
+        $data = Get-OWData -Root $script:Root
+        $t = $data.Tweaks | Where-Object { $_.Id -eq 'explorateur.extensions' }
+        $state = @{ 'explorateur.extensions' = [pscustomobject]@{ AppliedAt = [datetime]'2026-11-12T14:02:00'; Order = 1 } }
+        $dto = ConvertTo-OWTweakDto $t ([pscustomobject]@{ Status = 'Applique'; Reason = $null }) $state
+        $dto.byOptiWin | Should -BeTrue
+        $dto.appliedAt | Should -Be '2026-11-12T14:02:00'
     }
 }
 

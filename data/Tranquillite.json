@@ -1,0 +1,118 @@
+{
+  "key": "Tranquillite",
+  "label": "Tranquillité",
+  "description": "Moins de publicités, de relances et de suggestions.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "tranquillite.terminer-configuration",
+      "section": "Relances",
+      "title": "Plus d'écran « Terminons la configuration »",
+      "why": "Cet écran revient après les mises à jour pour proposer OneDrive, Microsoft 365 et le compte Microsoft.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement", "name": "ScoobeSystemSettingEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.bienvenue-apres-maj",
+      "section": "Relances",
+      "title": "Pas de présentation après les mises à jour",
+      "why": "La page « Bienvenue » ne s'ouvre plus toute seule.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-310093Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.astuces",
+      "section": "Relances",
+      "title": "Pas de notifications d'astuces",
+      "why": "Windows n'envoie plus de conseils et de suggestions pendant que vous travaillez.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338389Enabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SoftLandingEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.applis-auto-installees",
+      "section": "Publicités",
+      "title": "Aucune appli installée sans votre accord",
+      "why": "Windows n'ajoute plus de jeux ni d'applis « suggérés », y compris après leur suppression.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SilentInstalledAppsEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "PreInstalledAppsEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "OemPreInstalledAppsEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SystemPaneSuggestionsEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338388Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.suggestions-parametres",
+      "section": "Publicités",
+      "title": "Paramètres sans encarts promotionnels",
+      "why": "Retire les contenus suggérés des pages de l'appli Paramètres.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338393Enabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353694Enabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353696Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.ecran-verrouillage",
+      "section": "Publicités",
+      "title": "Écran de verrouillage sans messages",
+      "why": "Garde l'image, retire les « le saviez-vous » et les promotions affichés par-dessus.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "RotatingLockScreenOverlayEnabled", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338387Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.pub-onedrive-explorateur",
+      "section": "Publicités",
+      "title": "Explorateur sans bandeaux OneDrive",
+      "why": "Retire les offres OneDrive et Microsoft 365 affichées en haut des dossiers.",
+      "recommended": true,
+      "restart": "Explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "ShowSyncProviderNotifications", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.id-publicitaire",
+      "section": "Vie privée",
+      "title": "Pas de publicité ciblée dans les applis",
+      "why": "Désactive l'identifiant publicitaire qui permet aux applis de vous profiler.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "name": "Enabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.experiences-personnalisees",
+      "section": "Vie privée",
+      "title": "Pas d'offres basées sur vos données d'utilisation",
+      "why": "Microsoft n'utilise plus vos données de diagnostic pour personnaliser conseils et publicités.",
+      "recommended": true,
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", "name": "TailoredExperiencesWithDiagnosticDataEnabled", "type": "DWord", "value": 0 }
+      ]
+    },
+    {
+      "id": "tranquillite.acces-rapide-recents",
+      "section": "Vie privée",
+      "title": "Accès rapide sans fichiers récents",
+      "why": "L'Explorateur n'affiche plus vos fichiers récents ni vos dossiers fréquents. Vos dossiers épinglés restent.",
+      "restart": "Explorer",
+      "registry": [
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", "name": "ShowRecent", "type": "DWord", "value": 0 },
+        { "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer", "name": "ShowFrequent", "type": "DWord", "value": 0 }
+      ]
+    }
+  ]
+}
