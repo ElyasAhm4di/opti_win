@@ -16,6 +16,18 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Première trace, écrite avant tout le reste : si ce fichier n'existe pas après un double-clic,
+# PowerShell n'a même pas pu lancer ce script (antivirus ou stratégie de sécurité).
+try {
+    $__logDir = Join-Path $env:LOCALAPPDATA 'OptiWin'
+    if (-not (Test-Path -LiteralPath $__logDir)) { New-Item -ItemType Directory -Path $__logDir -Force | Out-Null }
+    $__line = '{0}  Lancement (PowerShell {1}, dossier {2})' -f (Get-Date).ToString('s'), $PSVersionTable.PSVersion, $PSScriptRoot
+    [IO.File]::AppendAllText((Join-Path $__logDir 'optiwin.log'), $__line + "`r`n")
+}
+catch { }
+
+Write-Host 'OptiWin : démarrage...' -ForegroundColor Cyan
+
 try {
     if ($env:OS -ne 'Windows_NT') { throw 'OptiWin fonctionne uniquement sous Windows.' }
     . (Join-Path (Join-Path $PSScriptRoot 'src') 'OptiWin.Core.ps1')
@@ -25,11 +37,15 @@ try {
 catch {
     $message = $_.Exception.Message
     $trace = $_.ScriptStackTrace
-    try { Write-OWLog "Arrêt sur erreur : $message`r`n$trace" } catch { }
+    $detail = ($_ | Out-String).Trim()
+    try { Write-OWLog "Arrêt sur erreur : $message`r`n$detail" } catch { }
+    Write-Host ''
+    Write-Host "OptiWin n'a pas pu démarrer : $message" -ForegroundColor Red
+    Write-Host $detail -ForegroundColor DarkGray
     try {
         Add-Type -AssemblyName PresentationFramework
         [void][System.Windows.MessageBox]::Show("OptiWin n'a pas pu démarrer.`n`n$message", 'OptiWin')
     }
-    catch { Write-Host "OptiWin n'a pas pu démarrer : $message" -ForegroundColor Red }
+    catch { }
     exit 1
 }

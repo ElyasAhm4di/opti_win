@@ -463,7 +463,12 @@ function Start-OWServer {
     Write-OWLog "Démarré sur $origin (build $($srv.Build), admin : $($srv.IsAdmin))."
 
     if ($NoWindow) { Write-Host "OptiWin : $url" }
-    else { Open-OWWindow $url }
+    else {
+        Open-OWWindow $url
+        Write-Host 'OptiWin est ouvert dans sa fenêtre.' -ForegroundColor Green
+        Write-Host "Si aucune fenêtre n'apparaît, copiez cette adresse dans votre navigateur :"
+        Write-Host "  $url" -ForegroundColor Cyan
+    }
 
     # Une requête à la fois : simple, et suffisant pour une seule fenêtre.
     $pending = $listener.GetContextAsync()
