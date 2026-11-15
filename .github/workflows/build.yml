@@ -1,0 +1,35 @@
+name: build
+
+on:
+  push:
+    branches: [principal]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: dotnet build app/OptiWin.csproj -c Release -nologo
+
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath app/bin/Release/OptiWin.exe -ArgumentList '--screenshots', "$PWD\shots" -Wait -PassThru
+          if (Test-Path "$env:TEMP\optiwin-crash.txt") { Get-Content "$env:TEMP\optiwin-crash.txt" }
+          Get-ChildItem shots | Format-Table Name, Length
+          Get-Content shots/info.txt
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: optiwin
+          path: |
+            app/bin/Release/OptiWin.exe
+            shots/
