@@ -11,7 +11,7 @@ namespace OptiWin.Tests
     /// Engine tests with no framework: each test is a method, a failed check throws.
     /// Run with:  dotnet run --project tests/OptiWin.Tests
     /// </summary>
-    internal static class Tests
+    internal static partial class Tests
     {
         private static int Main()
         {

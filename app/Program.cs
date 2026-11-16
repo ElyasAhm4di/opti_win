@@ -1,9 +1,13 @@
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+using OptiWin.Core;
+using OptiWin.Ui;
 
 namespace OptiWin
 {
@@ -14,44 +18,99 @@ namespace OptiWin
         {
             try
             {
-                if (args.Length >= 2 && args[0] == "--screenshots")
-                {
-                    Directory.CreateDirectory(args[1]);
-                    var panel = new Border
-                    {
-                        Width = 640,
-                        Height = 360,
-                        Background = new SolidColorBrush(Color.FromRgb(243, 243, 243)),
-                        Child = new TextBlock
-                        {
-                            Text = "OptiWin build pipeline works",
-                            FontFamily = new FontFamily("Segoe UI"),
-                            FontSize = 28,
-                            FontWeight = FontWeights.SemiBold,
-                            HorizontalAlignment = HorizontalAlignment.Center,
-                            VerticalAlignment = VerticalAlignment.Center,
-                        },
-                    };
-                    panel.Measure(new Size(640, 360));
-                    panel.Arrange(new Rect(0, 0, 640, 360));
-                    panel.UpdateLayout();
-                    var bitmap = new RenderTargetBitmap(640, 360, 96, 96, PixelFormats.Pbgra32);
-                    bitmap.Render(panel);
-                    var encoder = new PngBitmapEncoder();
-                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
-                    using (var file = File.Create(Path.Combine(args[1], "spike.png"))) encoder.Save(file);
-                    File.WriteAllText(Path.Combine(args[1], "info.txt"),
-                        Environment.OSVersion + Environment.NewLine + "interactive=" + Environment.UserInteractive);
-                    return 0;
-                }
-                var app = new Application();
-                return app.Run(new Window { Title = "OptiWin", Width = 640, Height = 360 });
+                // Jobs without a window: the elevated helper, and the tools the build pipeline runs.
+                if (args.Length >= 3 && args[0] == "--elevated") return WindowsElevator.RunElevated(args);
+                if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.Run(args[1]);
+                if (args.Length >= 2 && args[0] == "--screenshots") return Screenshots.Run(args[1], args.Contains("--real"));
+                return RunApp(args.Contains("--demo"));
             }
             catch (Exception error)
             {
-                try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "optiwin-crash.txt"), error.ToString()); } catch { }
+                Log(error.ToString());
+                bool tool = args.Length > 0 && args[0].StartsWith("--", StringComparison.Ordinal) && args[0] != "--demo";
+                if (!tool)
+                    MessageBox.Show("OptiWin ran into a problem and has to close.\n\n" + error.Message + "\n\nDetails were saved to:\n" + LogPath,
+                        "OptiWin", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return 1;
             }
         }
+
+        private static int RunApp(bool demo)
+        {
+            // One window is enough: a second launch brings the first one forward.
+            bool first;
+            using (var mutex = new Mutex(true, demo ? "OptiWin.Demo.SingleInstance" : "OptiWin.SingleInstance", out first))
+            {
+                if (!first)
+                {
+                    ActivateOther();
+                    return 0;
+                }
+
+                var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+                app.DispatcherUnhandledException += (s, e) =>
+                {
+                    Log(e.Exception.ToString());
+                    e.Handled = true;
+                    MessageBox.Show("Something went wrong, but OptiWin is still running.\n\n" + e.Exception.Message + "\n\nDetails were saved to:\n" + LogPath,
+                        "OptiWin", MessageBoxButton.OK, MessageBoxImage.Warning);
+                };
+
+                Operations ops;
+                if (demo) ops = Demo.Create(false);
+                else
+                {
+                    var platform = new WindowsPlatform();
+                    ops = new Operations(new Engine(platform, Catalog.LoadEmbedded(Assembly.GetExecutingAssembly())), new WindowsElevator(platform));
+                }
+
+                Kit.InstallStyles(app.Resources);
+                IPlatform real = new WindowsPlatform();
+                Theme.Apply(app.Resources, Theme.SystemIsDark(real), Theme.SystemAccent(real));
+                Kit.Motion = SystemParameters.ClientAreaAnimation;
+
+                var state = new AppState(ops);
+                state.Load();
+                var window = new MainWindow(state, demo ? "OptiWin (demo: nothing is changed on this PC)" : "OptiWin");
+                return app.Run(window);
+            }
+        }
+
+        private static void ActivateOther()
+        {
+            try
+            {
+                int me = Process.GetCurrentProcess().Id;
+                foreach (Process other in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+                {
+                    if (other.Id == me || other.MainWindowHandle == IntPtr.Zero) continue;
+                    ShowWindow(other.MainWindowHandle, 9); // restore if minimised
+                    SetForegroundWindow(other.MainWindowHandle);
+                    return;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        internal static string LogPath
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OptiWin", "optiwin.log"); }
+        }
+
+        internal static void Log(string message)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(LogPath));
+                File.AppendAllText(LogPath, DateTime.Now.ToString("s") + "  " + message + Environment.NewLine);
+            }
+            catch (Exception) { }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr handle);
+
+        [DllImport("user32.dll")]
+        private static extern bool ShowWindow(IntPtr handle, int command);
     }
 }
