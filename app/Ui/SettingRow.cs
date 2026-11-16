@@ -31,6 +31,9 @@ namespace OptiWin.Ui
         private readonly RotateTransform _chevronTurn = new RotateTransform();
         private string _controlKind;
         private bool _open;
+        private bool _syncing;
+        private bool _detailWide;
+        private const double WideFrom = 680;
 
         public string Id { get { return _t.Id; } }
 
@@ -115,11 +118,20 @@ namespace OptiWin.Ui
             _switchLabel.Margin = new Thickness(0, 0, 10, 0);
             AutomationProperties.SetName(_switch, tweak.Title + (NeedsShield ? " (asks for administrator permission)" : ""));
             ToolTipService.SetShowOnDisabled(_switch, true);
-            _switch.Click += (s, e) =>
+            // Checked/Unchecked rather than Click: screen readers and voice control flip the switch
+            // without a click, and the setting must follow in that case too.
+            RoutedEventHandler flipped = (s, e) =>
             {
+                if (_syncing) return;
                 bool wanted = _switch.IsChecked == true;
-                if (_s.Busy.Contains(_t.Id)) { _switch.IsChecked = _s.ShownOn(_t); return; }
+                if (_s.Busy.Contains(_t.Id)) { SetSwitch(_s.ShownOn(_t)); return; }
                 _shell.Toggle(_t, wanted);
+            };
+            _switch.Checked += flipped;
+            _switch.Unchecked += flipped;
+            SizeChanged += (s, e) =>
+            {
+                if (_open && e.WidthChanged && (ActualWidth >= WideFrom) != _detailWide) _detailHost.Child = BuildDetail();
             };
 
             Update();
@@ -158,7 +170,7 @@ namespace OptiWin.Ui
                     _control.Children.Add(_switch);
                 }
                 bool locked = !busy && state == TweakState.On && !byOptiWin;
-                _switch.IsChecked = on;
+                SetSwitch(on);
                 _switch.IsEnabled = !locked;
                 _switch.ToolTip = locked ? "This was already set before OptiWin. To change it, use Windows Settings." : null;
                 _switchLabel.Text = locked ? "Already set" : on ? "On" : "Off";
@@ -177,6 +189,14 @@ namespace OptiWin.Ui
             _error.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
 
             if (_open) _detailHost.Child = BuildDetail();
+        }
+
+        /// <summary>Moves the switch to match the state, without that counting as a request.</summary>
+        private void SetSwitch(bool on)
+        {
+            _syncing = true;
+            _switch.IsChecked = on;
+            _syncing = false;
         }
 
         private IEnumerable<UIElement> BuildControl(string kind, TweakState state, bool busy, bool byOptiWin)
@@ -325,9 +345,9 @@ namespace OptiWin.Ui
             if (Previews.Exists(_t.Preview))
             {
                 FrameworkElement preview = Previews.Build(_t.Preview);
-                bool wide = ActualWidth == 0 || ActualWidth >= 700;
+                _detailWide = ActualWidth == 0 || ActualWidth >= WideFrom;
                 var layout = new Grid();
-                if (wide)
+                if (_detailWide)
                 {
                     layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

@@ -51,8 +51,13 @@ namespace OptiWin.Core
     /// </summary>
     public sealed class Engine
     {
-        public const string AppxRepository =
-            @"HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+        public const string ListAppsCommand = "Get-AppxPackage | ForEach-Object { $_.Name }";
+
+        /// <summary>How long the list of installed Store apps is reused before asking Windows again.</summary>
+        public int AppListLifetimeMs = 10000;
+
+        private HashSet<string> _apps;
+        private int _appsAt;
 
         private readonly IPlatform _p;
         private readonly Catalog _catalog;
@@ -82,7 +87,7 @@ namespace OptiWin.Core
             {
                 string reason = Handlers.Precondition(_p, t);
                 if (reason != null) return new TweakStatus(TweakState.NotApplicable, reason);
-                if (skipSlow && t.Kind == TweakKind.Winget) return new TweakStatus(TweakState.Checking);
+                if (skipSlow && (t.Kind == TweakKind.Winget || t.Kind == TweakKind.Appx)) return new TweakStatus(TweakState.Checking);
                 bool on = IsOn(t) || Handlers.Satisfied(_p, t);
                 return new TweakStatus(on ? TweakState.On : TweakState.Off);
             }
@@ -116,13 +121,20 @@ namespace OptiWin.Core
             return string.Equals(Convert.ToString(current.Value), Convert.ToString(e.Value), StringComparison.Ordinal);
         }
 
-        /// <summary>Store apps registered for this user are listed, by full name, under one registry key.</summary>
+        /// <summary>
+        /// Whether a Store app is installed for this user. Windows is the only reliable source, so
+        /// it is asked (once for all apps, then remembered for a few seconds).
+        /// </summary>
         public bool AppxInstalled(string packageName)
         {
-            string prefix = packageName + "_";
-            foreach (string name in _p.RegSubKeyNames(AppxRepository))
-                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return true;
-            return false;
+            if (_apps == null || unchecked(Environment.TickCount - _appsAt) >= AppListLifetimeMs)
+            {
+                ProcessResult r = _p.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"" + ListAppsCommand + "\"", 120000);
+                if (!r.Started || r.ExitCode != 0) throw new InvalidOperationException("Windows could not list the installed apps.");
+                _apps = new HashSet<string>(r.Output.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0), StringComparer.OrdinalIgnoreCase);
+                _appsAt = Environment.TickCount;
+            }
+            return _apps.Contains(packageName);
         }
 
         // ---- saved original state -----------------------------------------------------------
@@ -247,6 +259,7 @@ namespace OptiWin.Core
                     break;
                 case TweakKind.Appx:
                     Require(_p.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"Get-AppxPackage -Name '" + t.PackageName + "' | Remove-AppxPackage\"", 180000), "The uninstall");
+                    _apps = null;
                     if (AppxInstalled(t.PackageName)) throw new InvalidOperationException("Windows did not remove the app.");
                     break;
                 default:

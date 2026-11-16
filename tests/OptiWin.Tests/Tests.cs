@@ -266,16 +266,44 @@ namespace OptiWin.Tests
             Same(TweakState.Off, engine.GetStatus(t).State, "off when the old console is chosen");
         }
 
-        private static void TestStoreAppsAreDetectedFromTheRegistry()
+        private static void TestStoreAppsAreWhatWindowsSaysTheyAre()
+        {
+            var p = new MemoryPlatform();
+            var engine = new Engine(p, Catalog) { AppListLifetimeMs = 0 };
+            TweakDef t = T("apps.clipchamp");
+            string listed = "Microsoft.WindowsTerminal\r\nClipchamp.ClipchampExtra\r\n";
+            p.Runner = (exe, args) => new ProcessResult { Started = true, Output = listed };
+
+            Same(TweakState.Checking, engine.GetStatus(t, true).State, "a quick read defers it");
+            Same(0, p.Commands.Count, "without asking Windows");
+            Same(TweakState.On, engine.GetStatus(t).State, "absent app counts as done (a similar name does not confuse it)");
+            listed += "Clipchamp.Clipchamp\r\n";
+            Same(TweakState.Off, engine.GetStatus(t).State, "installed app is offered for removal");
+
+            p.Runner = (exe, args) => new ProcessResult { Started = true, ExitCode = 1 };
+            Same(TweakState.Error, engine.GetStatus(t).State, "a failed listing is reported, not guessed");
+        }
+
+        private static void TestUninstallingAnAppChecksThatWindowsDidIt()
         {
             var p = new MemoryPlatform();
             var engine = new Engine(p, Catalog);
-            TweakDef t = T("apps.clipchamp");
-            Same(TweakState.On, engine.GetStatus(t).State, "absent app counts as done");
-            p.RegSet(Engine.AppxRepository + @"\Clipchamp.Clipchamp_2.9.1.0_neutral__yxz26nhyzhsrt", "x", RegKind.String, "");
-            Same(TweakState.Off, engine.GetStatus(t).State, "installed app is offered for removal");
-            p.RegSet(Engine.AppxRepository + @"\Clipchamp.ClipchampExtra_1.0_x64__abc", "x", RegKind.String, "");
-            Check(engine.AppxInstalled("Clipchamp.Clipchamp"), "a similarly named package does not confuse it");
+            TweakDef t = T("apps.weather");
+            var apps = new HashSet<string> { t.PackageName };
+            bool obey = false;
+            p.Runner = (exe, args) =>
+            {
+                if (args.Contains(Engine.ListAppsCommand)) return new ProcessResult { Started = true, Output = string.Join("\n", apps) };
+                if (obey) apps.Remove(t.PackageName);
+                return new ProcessResult { Started = true };
+            };
+
+            ChangeResult refused = engine.Apply(new[] { t })[0];
+            Check(!refused.Ok && !engine.LoadState().ContainsKey(t.Id), "if the app is still there, it is a failure and nothing is recorded");
+            obey = true;
+            Check(engine.Apply(new[] { t })[0].Ok, "succeeds when Windows removes it");
+            Same(TweakState.On, engine.GetStatus(t).State, "and it reads as gone straight away");
+            Check(engine.Undo(new[] { t.Id })[0].Ok && !engine.LoadState().ContainsKey(t.Id), "undo only forgets it: the Store reinstalls");
         }
 
         private static void TestWingetIsSlowSoItIsCheckedOnDemand()

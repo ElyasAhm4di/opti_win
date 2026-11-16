@@ -94,8 +94,7 @@ namespace OptiWin
                 foreach (RegistryEntry e in catalog.Find(id).Registry) p.RegSet(e.Path, e.Name, e.Kind, e.Value);
 
             // Every preinstalled app is there, except Cortana.
-            foreach (TweakDef t in catalog.Tweaks.Where(t => t.Kind == TweakKind.Appx && t.Id != "apps.cortana"))
-                p.RegSet(Engine.AppxRepository + "\\" + t.PackageName + "_1.0.0.0_x64__8wekyb3d8bbwe", "PackageID", RegKind.String, t.PackageName);
+            var apps = new HashSet<string>(catalog.Tweaks.Where(t => t.Kind == TweakKind.Appx && t.Id != "apps.cortana").Select(t => t.PackageName));
 
             var installed = new HashSet<string> { "Microsoft.WindowsTerminal" };
             p.Runner = (exe, arguments) =>
@@ -110,8 +109,9 @@ namespace OptiWin
                 }
                 if (exe == "powershell.exe")
                 {
+                    if (arguments.Contains(Engine.ListAppsCommand)) return new ProcessResult { Started = true, Output = string.Join("\n", apps) };
                     TweakDef app = catalog.Tweaks.FirstOrDefault(t => t.Kind == TweakKind.Appx && arguments.Contains("'" + t.PackageName + "'"));
-                    if (app != null) p.RegDeleteKey(Engine.AppxRepository + "\\" + app.PackageName + "_1.0.0.0_x64__8wekyb3d8bbwe");
+                    if (app != null) apps.Remove(app.PackageName);
                 }
                 return new ProcessResult { Started = true };
             };

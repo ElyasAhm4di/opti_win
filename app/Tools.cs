@@ -58,13 +58,9 @@ namespace OptiWin
                     }
                     else if (t.Kind == TweakKind.Appx)
                     {
-                        // Cross-check the registry-based detection with what PowerShell reports.
-                        ProcessResult ps = platform.Run("powershell.exe", "-NoProfile -NonInteractive -Command \"if (Get-AppxPackage -Name '" + t.PackageName + "') { 'yes' } else { 'no' }\"", 120000);
-                        bool reported = ps.Output.Trim().EndsWith("yes", StringComparison.Ordinal);
-                        bool detected = engine.AppxInstalled(t.PackageName);
-                        if (ps.ExitCode != 0) { skipped++; log.AppendLine("skip  " + t.Id + " (PowerShell could not list apps)"); }
-                        else if (reported != detected) fail(t.Id + ": registry says installed=" + detected + " but PowerShell says " + reported);
-                        else { passed++; log.AppendLine("ok    " + t.Id + " (installed: " + detected + ")"); }
+                        TweakStatus full = engine.GetStatus(t);
+                        if (full.State == TweakState.Error) fail(t.Id + ": could not ask Windows: " + full.Reason);
+                        else { passed++; log.AppendLine("ok    " + t.Id + " (installed: " + (full.State == TweakState.Off) + ")"); }
                     }
                     else
                     {

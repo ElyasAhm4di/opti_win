@@ -41,6 +41,13 @@ jobs:
           if (Test-Path out/shots) { Get-ChildItem out/shots | Format-Table Name, Length }
           if ($p.ExitCode -ne 0) { exit 1 }
 
+      - name: Drive the real window (UI Automation, demo PC)
+        if: always()
+        shell: powershell
+        run: |
+          Remove-Item "$env:LOCALAPPDATA\OptiWin\optiwin.log" -ErrorAction SilentlyContinue
+          ./tests/ui-smoke.ps1 -Exe app/bin/Release/OptiWin.exe -Out out
+
       # The pictures and the report go to a small side branch, replaced on every run.
       - name: Publish outputs
         if: always()
@@ -61,3 +68,24 @@ jobs:
         with:
           name: OptiWin
           path: app/bin/Release/OptiWin.exe
+
+      # A release is published once per version (the <Version> in app/OptiWin.csproj), and only
+      # when every check above passed.
+      - name: Publish the release
+        if: success() && github.ref == 'refs/heads/principal' && hashFiles('RELEASE') != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/OptiWin.csproj)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists; bump <Version> to publish a new one."
+            exit 0
+          fi
+          gh release create "v$version" app/bin/Release/OptiWin.exe \
+            --target "$GITHUB_SHA" --title "OptiWin $version" --latest \
+            --notes "Download OptiWin.exe and double-click it. Nothing to install.
+
+          Windows may show a one-time \"unknown publisher\" prompt, because the file is not signed with a paid certificate: choose More info, then Run anyway.
+
+          This build passed the engine tests, a turn-on-and-undo check of every setting on a real Windows registry, and a scripted run through the real window."

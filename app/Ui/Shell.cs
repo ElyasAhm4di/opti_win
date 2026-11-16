@@ -235,10 +235,12 @@ namespace OptiWin.Ui
             else if (route.Page == "history") page = HistoryPage();
             else page = HomePage();
 
-            page.Margin = new Thickness(48, 36, 34, 48);
-            page.MaxWidth = 800;
-            page.HorizontalAlignment = HorizontalAlignment.Left;
-            _page.Content = page;
+            // The page uses the width available, up to a comfortable reading width, aligned left.
+            var holder = new Grid { Margin = new Thickness(48, 36, 34, 48) };
+            holder.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = 800 });
+            holder.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+            holder.Children.Add(page);
+            _page.Content = holder;
             _scroll.ScrollToTop();
             UpdateRail();
 
