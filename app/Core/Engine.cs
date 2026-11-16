@@ -146,7 +146,15 @@ namespace OptiWin.Core
             var result = new Dictionary<string, AppliedRecord>(StringComparer.Ordinal);
             string text = _p.ReadFile(StateFile);
             if (string.IsNullOrWhiteSpace(text)) return result;
-            foreach (var pair in Json.ParseObject(text))
+            Dictionary<string, object> root;
+            try { root = Json.ParseObject(text); }
+            catch (FormatException)
+            {
+                // A damaged file must not stop the app. It is kept aside, not thrown away.
+                try { _p.WriteFile(Path.Combine(_p.StateDirectory, "state.damaged.json"), text, false); } catch (Exception) { }
+                return result;
+            }
+            foreach (var pair in root)
             {
                 var o = pair.Value as Dictionary<string, object>;
                 if (o == null) continue;

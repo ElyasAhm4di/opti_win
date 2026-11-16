@@ -15,7 +15,9 @@
 
   <ItemGroup>
     <Compile Include="..\..\app\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
-    <Compile Include="..\..\app\Ui\Xaml.cs" Link="Ui\Xaml.cs" Condition="Exists('..\..\app\Ui\Xaml.cs')" />
+    <!-- Two interface files have no dependency on WPF, so they are tested here too. -->
+    <Compile Include="..\..\app\Ui\Xaml.cs" Link="Ui\Xaml.cs" />
+    <Compile Include="..\..\app\Ui\AppState.cs" Link="Ui\AppState.cs" />
     <EmbeddedResource Include="..\..\data\*.json" LogicalName="data.%(Filename).json" />
   </ItemGroup>
 

@@ -91,6 +91,19 @@ namespace OptiWin
                     fail("operations round trip left a trace");
                 else { passed++; log.AppendLine("ok    operations round trip"); }
 
+                // The helper that runs with administrator rights, exactly as the interface starts it
+                // (minus the Windows prompt): a second process, HKCU reached through the SID.
+                TweakDef viaHelper = catalog.Find("desktop.fast-menus");
+                string helperBefore = Fingerprint(platform, viaHelper);
+                string exe = Assembly.GetExecutingAssembly().Location;
+                string tail = " " + viaHelper.Id + " --sid " + sid + " --state \"" + platform.StateDirectory + "\"";
+                ProcessResult applied2 = platform.Run(exe, "--elevated apply" + tail, 60000);
+                bool helperOn = engine.GetStatus(viaHelper).State == TweakState.On && engine.LoadState().ContainsKey(viaHelper.Id);
+                ProcessResult undone2 = platform.Run(exe, "--elevated undo" + tail, 60000);
+                if (applied2.ExitCode != 0 || undone2.ExitCode != 0 || !helperOn || helperBefore != Fingerprint(platform, viaHelper) || engine.LoadState().Count != 0)
+                    fail("elevated helper: apply exit " + applied2.ExitCode + ", on=" + helperOn + ", undo exit " + undone2.ExitCode);
+                else { passed++; log.AppendLine("ok    elevated helper applies and undoes in a second process"); }
+
                 try { Directory.Delete(platform.StateDirectory, true); } catch (Exception) { }
             }
             catch (Exception error)
@@ -102,6 +115,32 @@ namespace OptiWin
             log.AppendLine(passed + " passed, " + skipped + " skipped, " + failures + " failed.");
             File.WriteAllText(reportPath, log.ToString());
             return failures == 0 ? 0 : 1;
+        }
+
+        /// <summary>Restarts File Explorer for real and checks that the desktop comes back.</summary>
+        public static int RestartExplorer(string reportPath)
+        {
+            var log = new StringBuilder();
+            int result = 1;
+            try
+            {
+                int before = System.Diagnostics.Process.GetProcessesByName("explorer").Length;
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                new WindowsPlatform().RestartExplorer();
+                int after = 0;
+                for (int i = 0; i < 100 && after == 0; i++)
+                {
+                    System.Threading.Thread.Sleep(100);
+                    after = System.Diagnostics.Process.GetProcessesByName("explorer").Length;
+                }
+                log.AppendLine("File Explorer processes before: " + before + ", after: " + after + ", back after " + watch.ElapsedMilliseconds + " ms");
+                if (before == 0) { log.AppendLine("skip  no desktop shell is running on this machine"); result = 0; }
+                else if (after > 0) { log.AppendLine("ok    File Explorer restarted and came back"); result = 0; }
+                else log.AppendLine("FAIL  File Explorer did not come back");
+            }
+            catch (Exception error) { log.AppendLine("FAIL  " + error); }
+            File.WriteAllText(reportPath, log.ToString());
+            return result;
         }
 
         private static string Fingerprint(IPlatform p, TweakDef t)
@@ -143,6 +182,8 @@ namespace OptiWin
             foreach (bool dark in new[] { false, true })
             {
                 Theme.Apply(app.Resources, dark, null);
+                foreach (string key in Xaml.ThemeKeys)
+                    if (!app.Resources.Contains(key)) throw new InvalidOperationException("The theme does not define the colour " + key + ".");
                 var state = new AppState(Demo.Create(true)) { Inline = true };
                 state.Load();
                 Shell shell = Mount(new Shell(state));

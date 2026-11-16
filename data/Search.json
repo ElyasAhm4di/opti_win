@@ -9,6 +9,7 @@
       "section": "Windows Search",
       "title": "Search without web results",
       "why": "Start menu search shows only what is on your PC: faster, and your typing no longer goes to Bing.",
+      "keywords": "bing internet online web edge",
       "recommended": true,
       "admin": true,
       "restart": "Explorer",
@@ -33,6 +34,7 @@
       "section": "Windows Search",
       "title": "Search without daily illustrations",
       "why": "Removes the pictures and news shown in the search box.",
+      "keywords": "bing icon doodle",
       "recommended": true,
       "registry": [
         {

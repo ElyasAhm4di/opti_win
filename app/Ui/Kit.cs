@@ -22,8 +22,23 @@ namespace OptiWin.Ui
         private static readonly Color DefaultLightAccent = Color.FromRgb(0x00, 0x5F, 0xB8);
         private static readonly Color DefaultDarkAccent = Color.FromRgb(0x60, 0xCD, 0xFF);
 
-        public static void Apply(ResourceDictionary target, bool dark, Color? systemAccent)
+        public static void Apply(ResourceDictionary target, bool dark, Color? systemAccent, bool highContrast = false)
         {
+            if (highContrast)
+            {
+                // The person chose their own colours in Windows: use exactly those.
+                Color window = SystemColors.WindowColor, text = SystemColors.WindowTextColor, pick = SystemColors.HighlightColor;
+                Dark = Contrast(window, Colors.White) > Contrast(window, Colors.Black);
+                foreach (string key in new[] { "Bg", "Layer", "Layer2" }) Set(target, key, window);
+                foreach (string key in new[] { "Stroke", "StrokeControl", "Text", "Text2", "Ok", "Warn", "Bad" }) Set(target, key, text);
+                Set(target, "Text3", SystemColors.GrayTextColor);
+                Set(target, "Hover", Color.FromArgb(64, pick.R, pick.G, pick.B));
+                Set(target, "AccentSoft", Color.FromArgb(64, pick.R, pick.G, pick.B));
+                Set(target, "Accent", pick);
+                Set(target, "OnAccent", SystemColors.HighlightTextColor);
+                Set(target, "Scrim", "#A0000000");
+                return;
+            }
             Dark = dark;
             Color accent = Readable(systemAccent ?? (dark ? DefaultDarkAccent : DefaultLightAccent), dark);
 

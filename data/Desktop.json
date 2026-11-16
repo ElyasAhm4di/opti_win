@@ -9,6 +9,7 @@
       "section": "Taskbar",
       "title": "Close a frozen app from the taskbar",
       "why": "Adds End task to the right-click menu of taskbar icons. No more trip to Task Manager.",
+      "keywords": "kill close frozen not responding task manager",
       "recommended": true,
       "minBuild": 22631,
       "registry": [
@@ -25,6 +26,7 @@
       "section": "Taskbar",
       "title": "Taskbar icons on the left",
       "why": "Centered icons shift every time an app opens. On the left, each one keeps its place.",
+      "keywords": "center align start button",
       "minBuild": 22000,
       "preview": "taskbar",
       "registry": [
@@ -41,6 +43,7 @@
       "section": "Taskbar",
       "title": "One button per window, with its title",
       "why": "Every open window gets its own labelled button, one click away instead of two.",
+      "keywords": "ungroup labels taskbar buttons combine",
       "preview": "labels",
       "registry": [
         {
@@ -56,6 +59,7 @@
       "section": "Taskbar",
       "title": "Remove Widgets",
       "why": "Removes the weather and news panel that opens on hover, along with its sponsored content.",
+      "keywords": "news weather msn feed",
       "admin": true,
       "minBuild": 22000,
       "restart": "Explorer",
@@ -73,6 +77,7 @@
       "section": "Taskbar",
       "title": "Remove the Copilot button",
       "why": "Frees up space. Copilot stays available from the Start menu.",
+      "keywords": "ai assistant",
       "minBuild": 22621,
       "registry": [
         {
@@ -116,6 +121,7 @@
       "section": "Start menu",
       "title": "Start menu without promotions",
       "why": "Removes \"suggested\" apps and promotional tips from the Recommended section.",
+      "keywords": "ads recommended suggestions",
       "recommended": true,
       "minBuild": 22000,
       "registry": [
@@ -132,6 +138,7 @@
       "section": "Start menu",
       "title": "Start menu without Microsoft account nags",
       "why": "No more \"Back up your files\" or \"Finish setting up\" badges.",
+      "keywords": "ads onedrive backup notification",
       "recommended": true,
       "minBuild": 22621,
       "registry": [
@@ -162,6 +169,7 @@
       "section": "Windows",
       "title": "Always show scrollbars",
       "why": "Easier to grab, and you can see at a glance where you are on the page.",
+      "keywords": "scroll bar thin hidden",
       "recommended": true,
       "restart": "SignIn",
       "preview": "scrollbar",
@@ -179,6 +187,7 @@
       "section": "Windows",
       "title": "Alt+Tab without Edge tabs",
       "why": "Alt+Tab shows windows only, not every tab of the Edge browser.",
+      "keywords": "alt tab switcher browser",
       "minBuild": 19042,
       "registry": [
         {
@@ -209,6 +218,7 @@
       "section": "Keyboard & mouse",
       "title": "No surprise pop-up after pressing Shift five times",
       "why": "Turns off the Sticky Keys shortcut that fires by accident while gaming or typing. The feature stays available in Settings.",
+      "keywords": "sticky keys filter keys shift popup",
       "recommended": true,
       "precondition": "accessibility-off",
       "registry": [
@@ -237,6 +247,7 @@
       "section": "Keyboard & mouse",
       "title": "Find your recent copies again",
       "why": "Win+V shows a history of what you copied. Everything stays on this PC.",
+      "keywords": "copy paste clipboard win v",
       "recommended": true,
       "minBuild": 17763,
       "registry": [
@@ -253,6 +264,7 @@
       "section": "Keyboard & mouse",
       "title": "Stop the keyboard layout from switching by itself",
       "why": "Turns off Alt+Shift, which swaps keyboard layouts by accident. Win+Space still works.",
+      "keywords": "language input qwerty azerty layout",
       "restart": "SignIn",
       "registry": [
         {
@@ -280,6 +292,7 @@
       "section": "Keyboard & mouse",
       "title": "Constant mouse speed",
       "why": "The same hand movement always moves the pointer the same distance. Popular for gaming and design work.",
+      "keywords": "pointer precision enhance cursor",
       "restart": "SignIn",
       "registry": [
         {

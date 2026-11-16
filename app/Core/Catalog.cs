@@ -41,6 +41,8 @@ namespace OptiWin.Core
         public string Detail;
         public string PackageId;
         public string PackageName;
+        /// <summary>Extra words people might search for.</summary>
+        public string Keywords = "";
 
         /// <summary>What the setting does, in concrete terms, for the detail panel.</summary>
         public List<string> TechLines()
@@ -164,6 +166,7 @@ namespace OptiWin.Core
                 Detail = Json.Str(o, "detail"),
                 PackageId = Json.Str(o, "packageId"),
                 PackageName = Json.Str(o, "packageName"),
+                Keywords = Json.Str(o, "keywords", ""),
             };
 
             string kind = Json.Str(o, "kind", "Registry");

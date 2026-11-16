@@ -473,7 +473,7 @@ namespace OptiWin.Ui
             List<TweakDef> found = _s.Catalog.Tweaks.Where(t =>
             {
                 if (_s.IsNA(t)) return false;
-                string haystack = Plain(t.Title + " " + t.Why + " " + (t.Section ?? "") + " " + _s.Catalog.Module(t.Module).Label);
+                string haystack = Plain(t.Title + " " + t.Why + " " + (t.Section ?? "") + " " + _s.Catalog.Module(t.Module).Label + " " + t.Keywords);
                 return words.All(w => haystack.IndexOf(w, StringComparison.Ordinal) >= 0);
             }).ToList();
 

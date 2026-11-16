@@ -399,8 +399,7 @@ namespace OptiWin.Tests
             Check(outcome.Results.All(r => r.Ok), "all succeed");
             Same(1, elevator.Calls.Count, "Windows asks once");
             Same("apply search.no-web,desktop.widgets,developer.long-paths", elevator.Calls[0], "with every admin setting in the batch");
-            Same(3, outcome.ExplorerChanges, "File Explorer restarts are counted");
-            Check(outcome.NeedsReboot && !outcome.NeedsSignIn, "and the reboot is noted");
+            Same("explorer.show-extensions,search.no-web,desktop.widgets,developer.long-paths", string.Join(",", outcome.Changed), "what changed is reported, for the restart bar");
             Same(TweakState.On, outcome.After.Status["desktop.widgets"].State, "fresh status returned");
             Check(outcome.After.Applied.ContainsKey("search.no-web"), "fresh history returned");
         }
@@ -416,7 +415,7 @@ namespace OptiWin.Tests
             Check(!admin.Ok && admin.Error == elevator.Refuse, "the admin setting reports the refusal");
             Check(outcome.Results.Single(r => r.Id == "explorer.show-extensions").Ok, "the others still apply");
             Same(TweakState.Off, outcome.After.Status["search.no-web"].State, "and it stays off");
-            Same(1, outcome.ExplorerChanges, "only the applied one asks for a restart");
+            Same("explorer.show-extensions", string.Join(",", outcome.Changed), "only the applied one is reported as changed");
         }
 
         private static void TestAlreadySetAndUnknownAreHandled()

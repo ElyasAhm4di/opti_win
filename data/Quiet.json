@@ -9,6 +9,7 @@
       "section": "Nags",
       "title": "No more \"Let's finish setting up\" screen",
       "why": "This screen comes back after updates to push OneDrive, Microsoft 365 and the Microsoft account.",
+      "keywords": "ads nag onedrive microsoft 365 reminder",
       "recommended": true,
       "registry": [
         {
@@ -39,6 +40,7 @@
       "section": "Nags",
       "title": "No tips notifications",
       "why": "Windows stops sending tips and suggestions while you work.",
+      "keywords": "ads notifications suggestions",
       "recommended": true,
       "registry": [
         {
@@ -60,6 +62,7 @@
       "section": "Ads",
       "title": "No apps installed behind your back",
       "why": "Windows stops adding \"suggested\" games and apps, including after you remove them.",
+      "keywords": "ads bloatware candy crush games",
       "recommended": true,
       "registry": [
         {
@@ -99,6 +102,7 @@
       "section": "Ads",
       "title": "Settings without promotional banners",
       "why": "Removes suggested content from the pages of the Settings app.",
+      "keywords": "ads",
       "recommended": true,
       "registry": [
         {
@@ -126,6 +130,7 @@
       "section": "Ads",
       "title": "Lock screen without messages",
       "why": "Keeps the picture, removes the fun facts and promotions on top of it.",
+      "keywords": "ads spotlight fun facts tips",
       "recommended": true,
       "registry": [
         {
@@ -147,6 +152,7 @@
       "section": "Ads",
       "title": "File Explorer without OneDrive banners",
       "why": "Removes the OneDrive and Microsoft 365 offers shown at the top of folders.",
+      "keywords": "ads sync provider notifications",
       "recommended": true,
       "restart": "Explorer",
       "registry": [
@@ -163,6 +169,7 @@
       "section": "Privacy",
       "title": "No targeted ads in apps",
       "why": "Turns off the advertising ID that lets apps build a profile of you.",
+      "keywords": "ads privacy tracking",
       "recommended": true,
       "registry": [
         {
@@ -178,6 +185,7 @@
       "section": "Privacy",
       "title": "No offers based on your usage data",
       "why": "Microsoft stops using your diagnostic data to personalise tips and ads.",
+      "keywords": "ads privacy telemetry diagnostic",
       "recommended": true,
       "registry": [
         {

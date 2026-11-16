@@ -40,6 +40,7 @@ namespace OptiWin.Ui
         private readonly DispatcherTimer _toastTimer = new DispatcherTimer();
 
         private Route _route = new Route();
+        private readonly Stack<Route> _back = new Stack<Route>();
         private Route _beforeSearch;
         private string _query = "";
         private bool _syncingNav;
@@ -92,6 +93,10 @@ namespace OptiWin.Ui
             _toastTimer.Tick += (s, e) => HideToast();
             _s.Changed += OnStateChanged;
             PreviewKeyDown += OnKey;
+            PreviewMouseDown += (s, e) =>
+            {
+                if (e.ChangedButton == MouseButton.XButton1 && _dialogCancel == null) { GoBack(); e.Handled = true; }
+            };
 
             Navigate(new Route());
             UpdateBar();
@@ -132,8 +137,11 @@ namespace OptiWin.Ui
 
             _navFoot.Children.Add(NavItem("history", "History", new Route { Page = "history" }));
             IPlatform p = _s.Ops.Platform;
+            TextBlock version = Kit.Text("OptiWin " + typeof(Shell).Assembly.GetName().Version.ToString(3), 12, "Text2");
+            version.Margin = new Thickness(12, 10, 12, 0);
+            _navFoot.Children.Add(version);
             TextBlock system = Kit.Text((p.Build >= 22000 ? "Windows 11" : "Windows 10") + ", build " + p.Build, 12, "Text2");
-            system.Margin = new Thickness(12, 10, 12, 0);
+            system.Margin = new Thickness(12, 0, 12, 0);
             _navFoot.Children.Add(system);
             SetRow(_navFoot, 2);
             rail.Children.Add(_navFoot);
@@ -224,8 +232,10 @@ namespace OptiWin.Ui
 
         public Route Current { get { return _route; } }
 
-        public void Navigate(Route route)
+        public void Navigate(Route route, bool remember = true)
         {
+            bool samePlace = route.Page == _route.Page && route.Key == _route.Key;
+            if (remember && !samePlace && _route.Page != "search") _back.Push(_route);
             _route = route;
             _live.Clear();
 
@@ -291,6 +301,24 @@ namespace OptiWin.Ui
             _search.Text = "";
         }
 
+        /// <summary>Returns to the previous page (Alt+Left, or the back button of the mouse).</summary>
+        public void GoBack()
+        {
+            if (_route.Page == "search") { ClearSearch(); Navigate(_back.Count > 0 ? _back.Pop() : new Route(), false); return; }
+            if (_back.Count > 0) Navigate(_back.Pop(), false);
+        }
+
+        /// <summary>Ctrl+Z: undoes the most recent change OptiWin made.</summary>
+        public async void UndoLast()
+        {
+            TweakDef last = _s.Applied.OrderByDescending(pair => pair.Value.Order).Select(pair => _s.Catalog.Find(pair.Key))
+                .FirstOrDefault(t => t != null && t.Reversible && !_s.Busy.Contains(t.Id));
+            if (last == null) { Toast("Nothing to undo."); return; }
+            Outcome outcome = await _s.SetAsync(new[] { last.Id }, false);
+            if (outcome != null && outcome.Results.All(r => r.Ok)) Toast("Undone: " + last.Title);
+            else Toast("The change could not be undone.", null, null, true);
+        }
+
         public void FocusSearch()
         {
             _search.Focus();
@@ -307,6 +335,10 @@ namespace OptiWin.Ui
             }
             if (_dialogCancel != null) return;
             bool typing = e.OriginalSource is TextBox;
+            bool control = (Keyboard.Modifiers & ModifierKeys.Control) != 0;
+            bool altLeft = e.Key == Key.System && e.SystemKey == Key.Left && (Keyboard.Modifiers & ModifierKeys.Alt) != 0;
+            if (altLeft || e.Key == Key.BrowserBack) { GoBack(); e.Handled = true; return; }
+            if (e.Key == Key.Z && control && !typing) { UndoLast(); e.Handled = true; return; }
             bool ctrlK = e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) != 0;
             bool slash = (e.Key == Key.OemQuestion || e.Key == Key.Divide) && Keyboard.Modifiers == ModifierKeys.None && !typing;
             if (ctrlK || slash)

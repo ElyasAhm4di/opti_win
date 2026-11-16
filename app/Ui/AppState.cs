@@ -23,8 +23,18 @@ namespace OptiWin.Ui
         public readonly HashSet<string> Expanded = new HashSet<string>();
         public readonly Dictionary<string, int> Stagger = new Dictionary<string, int>();
 
-        public int PendingExplorer;
-        public bool PendingSignIn, PendingReboot;
+        // Settings changed since the last restart of the relevant kind. Turning one on and back
+        // off cancels out, so the bar counts what is really waiting.
+        private readonly Dictionary<RestartKind, HashSet<string>> _waiting = new Dictionary<RestartKind, HashSet<string>>
+        {
+            { RestartKind.Explorer, new HashSet<string>() },
+            { RestartKind.SignIn, new HashSet<string>() },
+            { RestartKind.Reboot, new HashSet<string>() },
+        };
+
+        public int PendingExplorer { get { return _waiting[RestartKind.Explorer].Count; } }
+        public bool PendingSignIn { get { return _waiting[RestartKind.SignIn].Count > 0; } }
+        public bool PendingReboot { get { return _waiting[RestartKind.Reboot].Count > 0; } }
 
         /// <summary>Screenshots and tests run everything inline, so each step is finished when it returns.</summary>
         public bool Inline;
@@ -138,9 +148,12 @@ namespace OptiWin.Ui
             Applied = outcome.After.Applied;
             foreach (ChangeResult r in outcome.Results)
                 if (!r.Ok) Errors[r.Id] = r.Error ?? "The setting could not be changed.";
-            PendingExplorer += outcome.ExplorerChanges;
-            PendingSignIn |= outcome.NeedsSignIn;
-            PendingReboot |= outcome.NeedsReboot;
+            foreach (string id in outcome.Changed)
+            {
+                TweakDef t = Catalog.Find(id);
+                HashSet<string> set;
+                if (t != null && _waiting.TryGetValue(t.Restart, out set) && !set.Add(id)) set.Remove(id);
+            }
             Raise(ids);
             return outcome;
         }
@@ -149,7 +162,7 @@ namespace OptiWin.Ui
         {
             if (Inline) Ops.RestartExplorer();
             else await Task.Run(() => Ops.RestartExplorer());
-            PendingExplorer = 0;
+            _waiting[RestartKind.Explorer].Clear();
             Raise(new string[0]);
         }
 

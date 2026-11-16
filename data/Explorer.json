@@ -9,6 +9,7 @@
       "section": "Security",
       "title": "Show real file extensions",
       "why": "A program named \"invoice.pdf.exe\" can no longer pass itself off as a PDF.",
+      "keywords": "file type suffix security",
       "recommended": true,
       "restart": "Explorer",
       "preview": "extensions",
@@ -26,6 +27,7 @@
       "section": "Navigation",
       "title": "Full right-click menu",
       "why": "Every action in one click, without going through \"Show more options\".",
+      "keywords": "context menu right click old windows 10",
       "minBuild": 22000,
       "restart": "Explorer",
       "preview": "menu",
@@ -43,6 +45,7 @@
       "section": "Navigation",
       "title": "Open File Explorer on your drives",
       "why": "File Explorer opens on This PC instead of the Home page and its suggestions.",
+      "keywords": "home quick access drives disks",
       "registry": [
         {
           "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
@@ -57,6 +60,7 @@
       "section": "Navigation",
       "title": "Tighter rows",
       "why": "Windows 11 spaces rows out for touch. Tighter rows show more files at once.",
+      "keywords": "compact spacing density padding",
       "minBuild": 22000,
       "restart": "Explorer",
       "preview": "compact",
@@ -74,6 +78,7 @@
       "section": "Navigation",
       "title": "Show hidden files",
       "why": "Handy for AppData or .git folders. Protected system files stay hidden.",
+      "keywords": "dotfiles appdata",
       "registry": [
         {
           "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",

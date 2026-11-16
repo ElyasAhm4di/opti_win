@@ -24,6 +24,8 @@ namespace OptiWin.Ui
             MinWidth = Math.Min(900, Width);
             MinHeight = Math.Min(560, Height);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            RestorePlacement();
+            Closing += (s, e) => SavePlacement();
             UseLayoutRounding = true;
             SetResourceReference(BackgroundProperty, "Bg");
             Content = new Shell(state);
@@ -48,7 +50,8 @@ namespace OptiWin.Ui
                 e.Category != UserPreferenceCategory.VisualStyle) return;
             Dispatcher.BeginInvoke(new Action(() =>
             {
-                Theme.Apply(Application.Current.Resources, Theme.SystemIsDark(_state.Ops.Platform), Theme.SystemAccent(_state.Ops.Platform));
+                var windows = new OptiWin.Core.WindowsPlatform();
+                Theme.Apply(Application.Current.Resources, Theme.SystemIsDark(windows), Theme.SystemAccent(windows), SystemParameters.HighContrast);
                 Kit.Motion = SystemParameters.ClientAreaAnimation;
                 ApplyTitleBar();
             }));
@@ -66,6 +69,54 @@ namespace OptiWin.Ui
                     DwmSetWindowAttribute(handle, 19, ref dark, sizeof(int));
             }
             catch (Exception) { }
+        }
+
+        // ---- the window comes back where it was left ---------------------------------------
+
+        private static string PlacementFile
+        {
+            get { return System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Program.LogPath), "window.json"); }
+        }
+
+        private void RestorePlacement()
+        {
+            try
+            {
+                if (!System.IO.File.Exists(PlacementFile)) return;
+                var saved = OptiWin.Core.Json.ParseObject(System.IO.File.ReadAllText(PlacementFile));
+                double left = Number(saved, "left"), top = Number(saved, "top"), width = Number(saved, "width"), height = Number(saved, "height");
+                // Only if it is still on a screen: monitors get unplugged.
+                var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+                if (width < 400 || height < 300 || !screens.Contains(new Rect(left, top, Math.Min(width, 200), 40))) return;
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = left; Top = top;
+                Width = Math.Min(width, screens.Width); Height = Math.Min(height, screens.Height);
+                if (OptiWin.Core.Json.Bool(saved, "maximized")) WindowState = WindowState.Maximized;
+            }
+            catch (Exception) { }
+        }
+
+        private void SavePlacement()
+        {
+            try
+            {
+                Rect bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+                if (bounds.IsEmpty) return;
+                var data = new System.Collections.Generic.Dictionary<string, object>
+                {
+                    { "left", bounds.Left }, { "top", bounds.Top }, { "width", bounds.Width }, { "height", bounds.Height },
+                    { "maximized", WindowState == WindowState.Maximized },
+                };
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PlacementFile));
+                System.IO.File.WriteAllText(PlacementFile, OptiWin.Core.Json.Write(data));
+            }
+            catch (Exception) { }
+        }
+
+        private static double Number(System.Collections.Generic.Dictionary<string, object> o, string key)
+        {
+            object v;
+            return o.TryGetValue(key, out v) ? Convert.ToDouble(v, System.Globalization.CultureInfo.InvariantCulture) : 0;
         }
 
         public void BringToFront()

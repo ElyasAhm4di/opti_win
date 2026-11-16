@@ -22,9 +22,9 @@ namespace OptiWin.Core
     {
         public List<ChangeResult> Results = new List<ChangeResult>();
         public Snapshot After = new Snapshot();
-        public int ExplorerChanges;
-        public bool NeedsSignIn;
-        public bool NeedsReboot;
+
+        /// <summary>The settings whose state really changed (some need a restart to show).</summary>
+        public List<string> Changed = new List<string>();
     }
 
     /// <summary>
@@ -89,7 +89,7 @@ namespace OptiWin.Core
                 foreach (ChangeResult r in _engine.Apply(direct))
                 {
                     byId[r.Id] = r;
-                    if (r.Ok) NoteRestart(outcome, Catalog.Find(r.Id));
+                    if (r.Ok) outcome.Changed.Add(r.Id);
                 }
 
                 if (elevated.Count > 0)
@@ -99,7 +99,7 @@ namespace OptiWin.Core
                     {
                         bool ok = failure == null && _engine.GetStatus(t).State == TweakState.On;
                         byId[t.Id] = new ChangeResult(t.Id, ok, ok ? null : failure ?? "Windows did not accept this change.");
-                        if (ok) NoteRestart(outcome, t);
+                        if (ok) outcome.Changed.Add(t.Id);
                     }
                 }
 
@@ -130,7 +130,7 @@ namespace OptiWin.Core
                 {
                     byId[r.Id] = r;
                     TweakDef t = Catalog.Find(r.Id);
-                    if (r.Ok && t.Reversible) NoteRestart(outcome, t);
+                    if (r.Ok && t.Reversible) outcome.Changed.Add(t.Id);
                 }
 
                 if (elevated.Count > 0)
@@ -141,7 +141,7 @@ namespace OptiWin.Core
                     {
                         bool ok = failure == null && !after.ContainsKey(t.Id);
                         byId[t.Id] = new ChangeResult(t.Id, ok, ok ? null : failure ?? "The change could not be undone.");
-                        if (ok) NoteRestart(outcome, t);
+                        if (ok) outcome.Changed.Add(t.Id);
                     }
                 }
 
@@ -175,16 +175,6 @@ namespace OptiWin.Core
                 ChangeResult r;
                 outcome.Results.Add(byId.TryGetValue(t.Id, out r) ? r : new ChangeResult(t.Id, false, "The setting could not be changed."));
                 outcome.After.Status[t.Id] = _engine.GetStatus(t);
-            }
-        }
-
-        private static void NoteRestart(Outcome outcome, TweakDef t)
-        {
-            switch (t.Restart)
-            {
-                case RestartKind.Explorer: outcome.ExplorerChanges++; break;
-                case RestartKind.SignIn: outcome.NeedsSignIn = true; break;
-                case RestartKind.Reboot: outcome.NeedsReboot = true; break;
             }
         }
     }
