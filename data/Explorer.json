@@ -1,0 +1,134 @@
+{
+  "key": "Explorer",
+  "label": "File Explorer",
+  "description": "Find and open your files faster, without getting tricked.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "explorer.show-extensions",
+      "section": "Security",
+      "title": "Show real file extensions",
+      "why": "A program named \"invoice.pdf.exe\" can no longer pass itself off as a PDF.",
+      "recommended": true,
+      "restart": "Explorer",
+      "preview": "extensions",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "explorer.classic-context-menu",
+      "section": "Navigation",
+      "title": "Full right-click menu",
+      "why": "Every action in one click, without going through \"Show more options\".",
+      "minBuild": 22000,
+      "restart": "Explorer",
+      "preview": "menu",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+          "name": "",
+          "type": "String",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "explorer.open-this-pc",
+      "section": "Navigation",
+      "title": "Open File Explorer on your drives",
+      "why": "File Explorer opens on This PC instead of the Home page and its suggestions.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "explorer.compact-rows",
+      "section": "Navigation",
+      "title": "Tighter rows",
+      "why": "Windows 11 spaces rows out for touch. Tighter rows show more files at once.",
+      "minBuild": 22000,
+      "restart": "Explorer",
+      "preview": "compact",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "UseCompactMode",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "explorer.hidden-files",
+      "section": "Navigation",
+      "title": "Show hidden files",
+      "why": "Handy for AppData or .git folders. Protected system files stay hidden.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "explorer.pane-follows-folder",
+      "section": "Navigation pane",
+      "title": "Navigation pane follows the open folder",
+      "why": "The folder tree expands by itself, so you always see where you are.",
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "NavPaneExpandToCurrentFolder",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "explorer.hide-gallery",
+      "section": "Navigation pane",
+      "title": "Remove Gallery from the navigation pane",
+      "why": "One less shortcut if you never use it.",
+      "minBuild": 22621,
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "explorer.hide-home",
+      "section": "Navigation pane",
+      "title": "Remove Home from the navigation pane",
+      "why": "Pairs well with opening File Explorer on your drives.",
+      "minBuild": 22621,
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

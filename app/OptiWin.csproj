@@ -26,4 +26,9 @@
     <Reference Include="System.Xaml" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The settings catalogue travels inside the executable: one file to download, nothing to lose. -->
+    <EmbeddedResource Include="..\data\*.json" LogicalName="data.%(Filename).json" />
+  </ItemGroup>
+
 </Project>

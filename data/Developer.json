@@ -1,0 +1,172 @@
+{
+  "key": "Developer",
+  "label": "Developer",
+  "description": "For people who use the command line. If that is not you, nothing here is needed.",
+  "optIn": true,
+  "tweaks": [
+    {
+      "id": "developer.default-terminal",
+      "section": "Terminal",
+      "title": "Windows Terminal by default",
+      "why": "Tabs, normal copy-paste, correct accents. And a click in the window no longer pauses your program.",
+      "recommended": true,
+      "minBuild": 22000,
+      "precondition": "windows-terminal",
+      "satisfied": "terminal-auto",
+      "registry": [
+        {
+          "path": "HKCU\\Console\\%%Startup",
+          "name": "DelegationConsole",
+          "type": "String",
+          "value": "{2EACA947-7F5F-4CFA-BA87-8F7FBEEFBE69}"
+        },
+        {
+          "path": "HKCU\\Console\\%%Startup",
+          "name": "DelegationTerminal",
+          "type": "String",
+          "value": "{E12CFF52-A866-4C77-9A90-F570A7AA2C6B}"
+        }
+      ]
+    },
+    {
+      "id": "developer.powershell-profile",
+      "section": "PowerShell",
+      "title": "A nicer PowerShell",
+      "why": "Correct accents, files written as UTF-8, the real curl, a completion menu on Tab, arrow keys that search your history.",
+      "recommended": true,
+      "kind": "Custom",
+      "handler": "powershell-profile",
+      "detail": "Adds a block marked \"# >>> OptiWin >>>\" to your PowerShell profile (Documents\\WindowsPowerShell and Documents\\PowerShell). The rest of the profile is left alone, and undoing removes only that block."
+    },
+    {
+      "id": "developer.script-execution",
+      "section": "PowerShell",
+      "title": "Allow your own PowerShell scripts",
+      "why": "Windows blocks every .ps1 script by default. This allows yours and still requires a signature for downloaded ones.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\PowerShell\\1\\ShellIds\\Microsoft.PowerShell",
+          "name": "ExecutionPolicy",
+          "type": "String",
+          "value": "RemoteSigned"
+        }
+      ]
+    },
+    {
+      "id": "developer.python-store-alias",
+      "section": "Files & tools",
+      "title": "\"python\" no longer opens the Microsoft Store",
+      "why": "Removes the fake python shortcuts that open the Store and can shadow a real Python install.",
+      "recommended": true,
+      "kind": "Custom",
+      "handler": "python-alias",
+      "precondition": "python-store-absent",
+      "reversible": false,
+      "detail": "Deletes python.exe and python3.exe from %LOCALAPPDATA%\\Microsoft\\WindowsApps. To bring them back: Settings > Apps > Advanced app settings > App execution aliases."
+    },
+    {
+      "id": "developer.long-paths",
+      "section": "Files & tools",
+      "title": "Paths longer than 260 characters",
+      "why": "Avoids \"path too long\" errors with node_modules, deep repositories and some archives.",
+      "recommended": true,
+      "admin": true,
+      "minBuild": 14393,
+      "restart": "Reboot",
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "developer.git-long-paths",
+      "section": "Files & tools",
+      "title": "Git accepts long paths",
+      "why": "Without this, Git for Windows refuses paths longer than 260 characters.",
+      "recommended": true,
+      "kind": "Custom",
+      "handler": "git-long-paths",
+      "precondition": "git",
+      "detail": "Runs: git config --global core.longpaths true"
+    },
+    {
+      "id": "developer.install-powershell7",
+      "section": "Tools to install",
+      "title": "PowerShell 7",
+      "why": "The modern version: faster, UTF-8 by default. Windows still ships the one from 2016.",
+      "kind": "Winget",
+      "packageId": "Microsoft.PowerShell"
+    },
+    {
+      "id": "developer.install-windows-terminal",
+      "section": "Tools to install",
+      "title": "Windows Terminal",
+      "why": "Already included in Windows 11. Worth installing on Windows 10.",
+      "kind": "Winget",
+      "packageId": "Microsoft.WindowsTerminal"
+    },
+    {
+      "id": "developer.developer-mode",
+      "title": "Windows developer mode",
+      "why": "Allows symbolic links without administrator rights, which some tools (pnpm, Git) need.",
+      "advanced": true,
+      "admin": true,
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock",
+          "name": "AllowDevelopmentWithoutDevLicense",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "developer.quickedit-off",
+      "title": "Old console: a click no longer freezes the program",
+      "why": "The trade-off: selecting text with the mouse goes through the window menu. Not needed with Windows Terminal.",
+      "advanced": true,
+      "registry": [
+        {
+          "path": "HKCU\\Console",
+          "name": "QuickEdit",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "developer.utf8-system",
+      "title": "UTF-8 for the whole system",
+      "why": "Fixes accents in every console and in older programs.",
+      "advanced": true,
+      "admin": true,
+      "restart": "Reboot",
+      "warning": "A Windows beta option: some older programs may show garbled text. You can undo it from History.",
+      "registry": [
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage",
+          "name": "ACP",
+          "type": "String",
+          "value": "65001"
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage",
+          "name": "OEMCP",
+          "type": "String",
+          "value": "65001"
+        },
+        {
+          "path": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Nls\\CodePage",
+          "name": "MACCP",
+          "type": "String",
+          "value": "65001"
+        }
+      ]
+    }
+  ]
+}

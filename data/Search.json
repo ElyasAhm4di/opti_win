@@ -1,0 +1,97 @@
+{
+  "key": "Search",
+  "label": "Search",
+  "description": "Find what you are looking for, without a detour through the web.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "search.no-web",
+      "section": "Windows Search",
+      "title": "Search without web results",
+      "why": "Start menu search shows only what is on your PC: faster, and your typing no longer goes to Bing.",
+      "recommended": true,
+      "admin": true,
+      "restart": "Explorer",
+      "preview": "search",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "search.no-highlights",
+      "section": "Windows Search",
+      "title": "Search without daily illustrations",
+      "why": "Removes the pictures and news shown in the search box.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "search.local-only",
+      "section": "Windows Search",
+      "title": "Search this PC only",
+      "why": "Leaves OneDrive and Outlook online content out of the results.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsMSACloudSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsAADCloudSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "search.no-history",
+      "section": "Windows Search",
+      "title": "Do not keep search history",
+      "why": "Past searches are no longer suggested.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDeviceSearchHistoryEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "search.install-everything",
+      "section": "Tools to install",
+      "title": "Everything: find any file instantly",
+      "why": "A small free app that finds any file on your disk as you type a few letters.",
+      "kind": "Winget",
+      "packageId": "voidtools.Everything"
+    },
+    {
+      "id": "search.install-powertoys",
+      "section": "Tools to install",
+      "title": "PowerToys: launch anything from the keyboard",
+      "why": "Microsoft's free toolkit: a quick launcher (Alt+Space) and dozens of window helpers.",
+      "kind": "Winget",
+      "packageId": "Microsoft.PowerToys"
+    }
+  ]
+}

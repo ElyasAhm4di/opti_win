@@ -1,0 +1,306 @@
+{
+  "key": "Desktop",
+  "label": "Desktop & keyboard",
+  "description": "Taskbar, Start menu, windows, keyboard and mouse.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "desktop.end-task",
+      "section": "Taskbar",
+      "title": "Close a frozen app from the taskbar",
+      "why": "Adds End task to the right-click menu of taskbar icons. No more trip to Task Manager.",
+      "recommended": true,
+      "minBuild": 22631,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "desktop.taskbar-left",
+      "section": "Taskbar",
+      "title": "Taskbar icons on the left",
+      "why": "Centered icons shift every time an app opens. On the left, each one keeps its place.",
+      "minBuild": 22000,
+      "preview": "taskbar",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.never-combine",
+      "section": "Taskbar",
+      "title": "One button per window, with its title",
+      "why": "Every open window gets its own labelled button, one click away instead of two.",
+      "preview": "labels",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarGlomLevel",
+          "type": "DWord",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "desktop.widgets",
+      "section": "Taskbar",
+      "title": "Remove Widgets",
+      "why": "Removes the weather and news panel that opens on hover, along with its sponsored content.",
+      "admin": true,
+      "minBuild": 22000,
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.copilot-button",
+      "section": "Taskbar",
+      "title": "Remove the Copilot button",
+      "why": "Frees up space. Copilot stays available from the Start menu.",
+      "minBuild": 22621,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCopilotButton",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.task-view-button",
+      "section": "Taskbar",
+      "title": "Remove the Task view button",
+      "why": "Win+Tab does the same thing.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.search-icon",
+      "section": "Taskbar",
+      "title": "Shrink search to an icon",
+      "why": "Frees up taskbar space. Press the Windows key and type to search.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "desktop.start-no-promotions",
+      "section": "Start menu",
+      "title": "Start menu without promotions",
+      "why": "Removes \"suggested\" apps and promotional tips from the Recommended section.",
+      "recommended": true,
+      "minBuild": 22000,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.start-no-account-nags",
+      "section": "Start menu",
+      "title": "Start menu without Microsoft account nags",
+      "why": "No more \"Back up your files\" or \"Finish setting up\" badges.",
+      "recommended": true,
+      "minBuild": 22621,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_AccountNotifications",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.start-no-recent",
+      "section": "Start menu",
+      "title": "Hide recent files in Start",
+      "why": "Useful when sharing your screen. Also clears recent files in app jump lists.",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackDocs",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.scrollbars",
+      "section": "Windows",
+      "title": "Always show scrollbars",
+      "why": "Easier to grab, and you can see at a glance where you are on the page.",
+      "recommended": true,
+      "restart": "SignIn",
+      "preview": "scrollbar",
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Accessibility",
+          "name": "DynamicScrollbars",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "desktop.alt-tab-windows",
+      "section": "Windows",
+      "title": "Alt+Tab without Edge tabs",
+      "why": "Alt+Tab shows windows only, not every tab of the Edge browser.",
+      "minBuild": 19042,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "MultiTaskingAltTabFilter",
+          "type": "DWord",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "id": "desktop.fast-menus",
+      "section": "Windows",
+      "title": "Menus without the wait",
+      "why": "Submenus open in 0.1 second instead of 0.4.",
+      "restart": "SignIn",
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "type": "String",
+          "value": "100"
+        }
+      ]
+    },
+    {
+      "id": "desktop.accessibility-shortcuts",
+      "section": "Keyboard & mouse",
+      "title": "No surprise pop-up after pressing Shift five times",
+      "why": "Turns off the Sticky Keys shortcut that fires by accident while gaming or typing. The feature stays available in Settings.",
+      "recommended": true,
+      "precondition": "accessibility-off",
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "506"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "type": "String",
+          "value": "122"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "58"
+        }
+      ]
+    },
+    {
+      "id": "desktop.clipboard-history",
+      "section": "Keyboard & mouse",
+      "title": "Find your recent copies again",
+      "why": "Win+V shows a history of what you copied. Everything stays on this PC.",
+      "recommended": true,
+      "minBuild": 17763,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Clipboard",
+          "name": "EnableClipboardHistory",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "desktop.alt-shift",
+      "section": "Keyboard & mouse",
+      "title": "Stop the keyboard layout from switching by itself",
+      "why": "Turns off Alt+Shift, which swaps keyboard layouts by accident. Win+Space still works.",
+      "restart": "SignIn",
+      "registry": [
+        {
+          "path": "HKCU\\Keyboard Layout\\Toggle",
+          "name": "Hotkey",
+          "type": "String",
+          "value": "3"
+        },
+        {
+          "path": "HKCU\\Keyboard Layout\\Toggle",
+          "name": "Language Hotkey",
+          "type": "String",
+          "value": "3"
+        },
+        {
+          "path": "HKCU\\Keyboard Layout\\Toggle",
+          "name": "Layout Hotkey",
+          "type": "String",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "id": "desktop.mouse-acceleration",
+      "section": "Keyboard & mouse",
+      "title": "Constant mouse speed",
+      "why": "The same hand movement always moves the pointer the same distance. Popular for gaming and design work.",
+      "restart": "SignIn",
+      "registry": [
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU\\Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "type": "String",
+          "value": "0"
+        }
+      ]
+    }
+  ]
+}

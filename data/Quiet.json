@@ -1,0 +1,213 @@
+{
+  "key": "Quiet",
+  "label": "Peace & quiet",
+  "description": "Fewer ads, nags and suggestions.",
+  "optIn": false,
+  "tweaks": [
+    {
+      "id": "quiet.finish-setup",
+      "section": "Nags",
+      "title": "No more \"Let's finish setting up\" screen",
+      "why": "This screen comes back after updates to push OneDrive, Microsoft 365 and the Microsoft account.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.welcome-after-updates",
+      "section": "Nags",
+      "title": "No tour after updates",
+      "why": "The Welcome page no longer opens by itself.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.tips",
+      "section": "Nags",
+      "title": "No tips notifications",
+      "why": "Windows stops sending tips and suggestions while you work.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.no-silent-apps",
+      "section": "Ads",
+      "title": "No apps installed behind your back",
+      "why": "Windows stops adding \"suggested\" games and apps, including after you remove them.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "PreInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "OemPreInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.settings-suggestions",
+      "section": "Ads",
+      "title": "Settings without promotional banners",
+      "why": "Removes suggested content from the pages of the Settings app.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338393Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.lock-screen",
+      "section": "Ads",
+      "title": "Lock screen without messages",
+      "why": "Keeps the picture, removes the fun facts and promotions on top of it.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.explorer-onedrive-ads",
+      "section": "Ads",
+      "title": "File Explorer without OneDrive banners",
+      "why": "Removes the OneDrive and Microsoft 365 offers shown at the top of folders.",
+      "recommended": true,
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.advertising-id",
+      "section": "Privacy",
+      "title": "No targeted ads in apps",
+      "why": "Turns off the advertising ID that lets apps build a profile of you.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.tailored-experiences",
+      "section": "Privacy",
+      "title": "No offers based on your usage data",
+      "why": "Microsoft stops using your diagnostic data to personalise tips and ads.",
+      "recommended": true,
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "quiet.quick-access-recent",
+      "section": "Privacy",
+      "title": "Quick access without recent files",
+      "why": "File Explorer stops listing your recent files and frequent folders. Pinned folders stay.",
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowRecent",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowFrequent",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

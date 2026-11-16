@@ -1,0 +1,71 @@
+{
+  "key": "Apps",
+  "label": "Apps",
+  "description": "Uninstall preinstalled apps you never use. They stay available in the Microsoft Store.",
+  "optIn": true,
+  "tweaks": [
+    {
+      "id": "apps.clipchamp",
+      "title": "Clipchamp",
+      "why": "Video editor.",
+      "kind": "Appx",
+      "packageName": "Clipchamp.Clipchamp"
+    },
+    {
+      "id": "apps.news",
+      "title": "News",
+      "why": "MSN news feed.",
+      "kind": "Appx",
+      "packageName": "Microsoft.BingNews"
+    },
+    {
+      "id": "apps.weather",
+      "title": "Weather",
+      "why": "MSN forecasts.",
+      "kind": "Appx",
+      "packageName": "Microsoft.BingWeather"
+    },
+    {
+      "id": "apps.solitaire",
+      "title": "Solitaire Collection",
+      "why": "Card games, with ads.",
+      "kind": "Appx",
+      "packageName": "Microsoft.MicrosoftSolitaireCollection"
+    },
+    {
+      "id": "apps.office-hub",
+      "title": "Microsoft 365 (Office)",
+      "why": "Shortcut to the online Office suite.",
+      "kind": "Appx",
+      "packageName": "Microsoft.MicrosoftOfficeHub"
+    },
+    {
+      "id": "apps.tips",
+      "title": "Tips",
+      "why": "Tips for using Windows.",
+      "kind": "Appx",
+      "packageName": "Microsoft.Getstarted"
+    },
+    {
+      "id": "apps.get-help",
+      "title": "Get Help",
+      "why": "Microsoft support.",
+      "kind": "Appx",
+      "packageName": "Microsoft.GetHelp"
+    },
+    {
+      "id": "apps.feedback-hub",
+      "title": "Feedback Hub",
+      "why": "Sends feedback to Microsoft.",
+      "kind": "Appx",
+      "packageName": "Microsoft.WindowsFeedbackHub"
+    },
+    {
+      "id": "apps.cortana",
+      "title": "Cortana",
+      "why": "Old voice assistant, retired by Microsoft.",
+      "kind": "Appx",
+      "packageName": "Microsoft.549981C3F5F10"
+    }
+  ]
+}
