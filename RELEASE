@@ -1,0 +1,2 @@
+Releases are published by the build workflow: once per <Version> in app/OptiWin.csproj,
+and only when every check passed. To publish a new one, raise that version number.
