@@ -63,7 +63,11 @@ function Get-Toggle($element) { [string]$element.GetCurrentPattern([System.Windo
 
 function Step([string]$name, [scriptblock]$body) {
     try { & $body; Say "ok    $name" }
-    catch { Say "FAIL  $name`n      $($_.Exception.Message)"; $script:failed++ }
+    catch {
+        $script:failed++
+        Say "FAIL  $name`n      $($_.Exception.Message)"
+        Save-Screen "failure-$($script:failed)"
+    }
 }
 
 function Save-Screen([string]$name) {
@@ -112,6 +116,7 @@ try {
     Step 'the notification undoes the whole batch' {
         Invoke-Element (Find-Element 'Undo' $T::Button)
         Find-Element '13 settings to improve' | Out-Null
+        Find-Element '13 changes undone' | Out-Null   # the work itself is finished, not just announced
     }
 
     Step 'a section opens from the rail' {
@@ -124,6 +129,7 @@ try {
         if ((Get-Toggle $switch) -ne 'Off') { throw "The switch starts as $(Get-Toggle $switch)." }
         Switch-Element $switch
         Find-Element 'Recommended settings are on' | Out-Null
+        Start-Sleep -Milliseconds 800
         if ((Get-Toggle $switch) -ne 'On') { throw 'The switch did not stay on.' }
         Find-Element 'Restart File Explorer' $T::Button | Out-Null
         Save-Screen 'window-3-section'
@@ -141,14 +147,19 @@ try {
     }
 
     Step 'an administrator setting goes through and can be undone' {
+        $name = 'Search without web results (asks for administrator permission)'
         Select-Element (Find-Element 'Search' $T::RadioButton)
-        $switch = Find-Element 'Search without web results (asks for administrator permission)' $T::CheckBox
+        Switch-Element (Find-Element $name $T::CheckBox)
+        # History only lists a change once it has really been made.
+        Select-Element (Find-Element 'History' $T::RadioButton)
+        Find-Element 'Undo: Search without web results' $T::Button | Out-Null
+        Select-Element (Find-Element 'Search' $T::RadioButton)
+        $switch = Find-Element $name $T::CheckBox
+        if ((Get-Toggle $switch) -ne 'On') { throw 'The switch is not on after the change.' }
         Switch-Element $switch
-        Start-Sleep -Milliseconds 1500
-        if ((Get-Toggle $switch) -ne 'On') { throw 'The switch did not turn on.' }
-        Switch-Element $switch
-        Start-Sleep -Milliseconds 1500
-        if ((Get-Toggle $switch) -ne 'Off') { throw 'The switch did not turn back off.' }
+        Select-Element (Find-Element 'History' $T::RadioButton)
+        Find-Element 'OptiWin has not changed anything yet' | Out-Null
+        Select-Element (Find-Element 'Search' $T::RadioButton)
     }
 
     Step 'installing a tool shows progress and ends as installed' {

@@ -17,10 +17,12 @@ namespace OptiWin.Ui
         {
             _state = state;
             Title = title;
-            Width = 1120;
-            Height = 780;
-            MinWidth = 960;
-            MinHeight = 600;
+            // Comfortable by default, but never larger than the screen it opens on.
+            Rect area = SystemParameters.WorkArea;
+            Width = Math.Min(1120, Math.Max(760, area.Width - 32));
+            Height = Math.Min(780, Math.Max(520, area.Height - 32));
+            MinWidth = Math.Min(900, Width);
+            MinHeight = Math.Min(560, Height);
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             UseLayoutRounding = true;
             SetResourceReference(BackgroundProperty, "Bg");
