@@ -43,7 +43,7 @@ namespace OptiWin
                     if (status.State == TweakState.NotApplicable) { skipped++; log.AppendLine("skip  " + t.Id + " (" + status.Reason + ")"); continue; }
                     if (t.Admin && !platform.IsAdmin) { skipped++; log.AppendLine("skip  " + t.Id + " (needs administrator)"); continue; }
 
-                    if (t.Kind == TweakKind.Registry || t.Handler == "powershell-profile" || t.Handler == "git-long-paths")
+                    if (t.Kind == TweakKind.Registry || t.Handler == "powershell-profile" || t.Handler == "git-long-paths" || t.Handler == "desktop-icons")
                     {
                         string before = Fingerprint(platform, t);
                         ChangeResult applied = engine.Apply(new[] { t })[0];
@@ -152,6 +152,7 @@ namespace OptiWin
                 return "A:" + (p.ReadFile(a) ?? "<none>") + "|B:" + (p.ReadFile(b) ?? "<none>");
             }
             if (t.Handler == "git-long-paths") return p.Run("git.exe", "config --global --get core.longpaths", 15000).Output.Trim();
+            if (t.Handler == "desktop-icons") return "icons visible: " + p.DesktopIconsVisible();
             return string.Join(";", t.Registry.Select(e =>
             {
                 RegValue v = p.RegGet(e.Path, e.Name);

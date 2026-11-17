@@ -57,6 +57,12 @@ namespace OptiWin.Core
         string FindOnPath(string exe);
         ProcessResult Run(string exe, string arguments, int timeoutMs);
         void RestartExplorer();
+
+        /// <summary>Whether the desktop shows its icons, or null when the desktop is not available.</summary>
+        bool? DesktopIconsVisible();
+
+        /// <summary>The same command as right-click on the desktop &gt; View &gt; Show desktop icons.</summary>
+        void ToggleDesktopIcons();
     }
 
     public static class RegPath
@@ -299,6 +305,48 @@ namespace OptiWin.Core
             return result;
         }
 
+        // ---- desktop icons --------------------------------------------------------------------
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string className, string title);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string className, string title);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr window);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>The window that holds the desktop icons, under Progman or, with some wallpapers, a WorkerW.</summary>
+        private static IntPtr DesktopView()
+        {
+            IntPtr view = FindWindowEx(FindWindow("Progman", null), IntPtr.Zero, "SHELLDLL_DefView", null);
+            IntPtr worker = IntPtr.Zero;
+            while (view == IntPtr.Zero && (worker = FindWindowEx(IntPtr.Zero, worker, "WorkerW", null)) != IntPtr.Zero)
+                view = FindWindowEx(worker, IntPtr.Zero, "SHELLDLL_DefView", null);
+            return view;
+        }
+
+        public bool? DesktopIconsVisible()
+        {
+            IntPtr view = DesktopView();
+            if (view == IntPtr.Zero) return null;
+            IntPtr list = FindWindowEx(view, IntPtr.Zero, "SysListView32", null);
+            return list == IntPtr.Zero ? (bool?)null : IsWindowVisible(list);
+        }
+
+        public void ToggleDesktopIcons()
+        {
+            IntPtr view = DesktopView();
+            if (view == IntPtr.Zero) throw new InvalidOperationException("The desktop is not available right now. Try again in a moment.");
+            bool? before = DesktopIconsVisible();
+            SendMessage(view, 0x0111 /* WM_COMMAND */, (IntPtr)0x7402 /* Show desktop icons */, IntPtr.Zero);
+            for (int i = 0; i < 30 && DesktopIconsVisible() == before; i++) System.Threading.Thread.Sleep(100);
+            if (DesktopIconsVisible() == before) throw new InvalidOperationException("Windows did not show or hide the desktop icons.");
+        }
+
         public void RestartExplorer()
         {
             foreach (Process p in Process.GetProcessesByName("explorer"))
@@ -440,5 +488,16 @@ namespace OptiWin.Core
         }
 
         public void RestartExplorer() { ExplorerRestarts++; }
+
+        /// <summary>Null stands for "no desktop" (for example, File Explorer restarting).</summary>
+        public bool? DesktopIcons = true;
+
+        public bool? DesktopIconsVisible() { return DesktopIcons; }
+
+        public void ToggleDesktopIcons()
+        {
+            if (DesktopIcons == null) throw new InvalidOperationException("The desktop is not available right now. Try again in a moment.");
+            DesktopIcons = !DesktopIcons;
+        }
     }
 }

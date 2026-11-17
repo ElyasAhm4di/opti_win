@@ -46,15 +46,9 @@
       "title": "A clean, empty desktop",
       "why": "Hides every icon on the desktop and shows only your wallpaper. Everything stays in Start and search.",
       "keywords": "icons hide clutter shortcuts wallpaper tidy",
-      "restart": "Explorer",
-      "registry": [
-        {
-          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
-          "name": "HideIcons",
-          "type": "DWord",
-          "value": 1
-        }
-      ]
+      "kind": "Custom",
+      "handler": "desktop-icons",
+      "detail": "Uses the same command as right-click on the desktop > View > Show desktop icons, so it applies at once and Windows remembers it the usual way."
     }
   ]
 }

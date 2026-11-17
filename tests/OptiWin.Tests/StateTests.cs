@@ -132,7 +132,9 @@ namespace OptiWin.Tests
             foreach (string id in Catalog.CleanLook)
             {
                 TweakDef t = T(id);
-                Check(t.Kind == TweakKind.Registry && t.Reversible, id + " is a plain, reversible registry setting");
+                Check(t.Kind == TweakKind.Registry || t.Kind == TweakKind.Custom, id + " installs and removes nothing");
+                Check(t.Reversible, id + " can be undone");
+                Check(!t.Admin || t.Kind == TweakKind.Registry, id + " can go through the administrator helper if it needs to");
                 Check(!t.Advanced && t.Warning == null, id + " carries no warning");
             }
             Check(Catalog.CleanLook.Distinct().Count() == Catalog.CleanLook.Length, "no setting is listed twice");
@@ -143,6 +145,35 @@ namespace OptiWin.Tests
             Check(on.Results.All(r => r.Ok), "the whole makeover turns on");
             Same(Catalog.CleanLook.Length, on.After.Applied.Count, "and is recorded in History");
             Check(ops.Undo(Catalog.CleanLook).Results.All(r => r.Ok) && ops.ReadAll(true).Applied.Count == 0, "and goes back in one step");
+        }
+    }
+}
+
+namespace OptiWin.Tests
+{
+    internal static partial class Tests
+    {
+        private static void TestDesktopIconsUseTheDesktopsOwnSwitch()
+        {
+            var p = new MemoryPlatform();
+            var engine = new Engine(p, Catalog);
+            TweakDef t = T("look.clean-desktop");
+
+            Same(TweakState.Off, engine.GetStatus(t).State, "icons showing");
+            Check(engine.Apply(new[] { t })[0].Ok && p.DesktopIcons == false, "hidden");
+            Check(engine.Undo(new[] { t.Id })[0].Ok && p.DesktopIcons == true, "shown again on undo");
+
+            p.DesktopIcons = false; // the person hid them already
+            Same(TweakState.On, engine.GetStatus(t).State, "already hidden counts as done");
+
+            p.DesktopIcons = true;
+            engine.Apply(new[] { t });
+            p.DesktopIcons = true; // the person showed them again from the desktop menu
+            Check(engine.Undo(new[] { t.Id })[0].Ok && p.DesktopIcons == true, "undo does not hide them again by toggling blindly");
+
+            var q = new MemoryPlatform { DesktopIcons = null };
+            ChangeResult r = new Engine(q, Catalog).Apply(new[] { t })[0];
+            Check(!r.Ok && r.Error.Contains("not available"), "no desktop: a clear message, nothing recorded");
         }
     }
 }

@@ -104,6 +104,7 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
             { "powershell-profile", new PowerShellProfile() },
             { "python-alias", new PythonAlias() },
             { "git-long-paths", new GitLongPaths() },
+            { "desktop-icons", new DesktopIcons() },
         };
 
         private static readonly Dictionary<string, Func<IPlatform, TweakDef, string>> Preconditions =
@@ -239,6 +240,37 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
 
             // Windows recreates these from Settings > Apps > Advanced app settings > App execution aliases.
             public void Undo(IPlatform p, TweakDef t, Dictionary<string, object> backup) { }
+        }
+
+        // ---- desktop icons ------------------------------------------------------------------
+
+        /// <summary>
+        /// Uses the desktop's own Show desktop icons command rather than the registry: File Explorer
+        /// keeps its own copy of that choice and would not bring the icons back from a registry change.
+        /// </summary>
+        private sealed class DesktopIcons : IHandler
+        {
+            private static bool Hidden(IPlatform p)
+            {
+                bool? visible = p.DesktopIconsVisible();
+                if (visible != null) return !visible.Value;
+                RegValue v = p.RegGet(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideIcons");
+                return v != null && Convert.ToString(v.Value) == "1";
+            }
+
+            public bool IsOn(IPlatform p, TweakDef t) { return Hidden(p); }
+
+            public Dictionary<string, object> Backup(IPlatform p, TweakDef t)
+            {
+                return new Dictionary<string, object> { { "hidden", Hidden(p) } };
+            }
+
+            public void Apply(IPlatform p, TweakDef t) { if (!Hidden(p)) p.ToggleDesktopIcons(); }
+
+            public void Undo(IPlatform p, TweakDef t, Dictionary<string, object> backup)
+            {
+                if (Hidden(p) != Json.Bool(backup, "hidden")) p.ToggleDesktopIcons();
+            }
         }
 
         // ---- Git and long paths -------------------------------------------------------------
