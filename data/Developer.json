@@ -30,6 +30,24 @@
       "detail": "Runs \"wsl --install -d Ubuntu\" in a window with administrator rights. Windows then asks you to restart; after that, open Ubuntu from Start to choose a user name. Your PC must have virtualisation turned on (most do)."
     },
     {
+      "id": "developer.sudo",
+      "section": "Terminal",
+      "title": "sudo, as on Linux and Mac",
+      "why": "Type sudo before a command to run it as administrator, right in the same window.",
+      "keywords": "sudo admin administrator elevate root linux mac",
+      "admin": true,
+      "precondition": "sudo",
+      "warning": "In this mode, a program already running in the same window could type into the command you started as administrator. Microsoft also offers a safer mode that opens a new window: Settings > System > For developers.",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Sudo",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 3
+        }
+      ]
+    },
+    {
       "id": "developer.default-terminal",
       "section": "Terminal",
       "title": "Windows Terminal by default",

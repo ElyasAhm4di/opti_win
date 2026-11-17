@@ -113,4 +113,4 @@ jobs:
 
           Windows may show a one-time \"unknown publisher\" prompt, because the file is not signed with a paid certificate: choose More info, then Run anyway.
 
-          This build passed the engine tests, a turn-on-and-undo check of every setting on a real Windows registry, and a scripted run through the real window."
+          This build passed the engine tests, a turn-on-and-undo check of every setting on a real Windows machine, a scripted run through the real window, and photographs of a real desktop before, during and after the changes (the Mac and Linux looks included)."

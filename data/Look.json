@@ -78,6 +78,22 @@
       "detail": "Uses the same option as Settings > Personalization > Taskbar > Automatically hide the taskbar."
     },
     {
+      "id": "look.search-hidden",
+      "section": "Taskbar and desktop",
+      "title": "No search on the taskbar",
+      "why": "Search stays one key away: press the Windows key and start typing.",
+      "keywords": "search box icon hide mac spotlight tidy",
+      "group": "taskbar-search",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
       "id": "look.wallpaper-dusk",
       "section": "Wallpapers",
       "title": "Dusk wallpaper",

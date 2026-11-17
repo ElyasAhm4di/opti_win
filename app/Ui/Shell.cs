@@ -551,16 +551,22 @@ namespace OptiWin.Ui
             return box;
         }
 
-        /// <summary>What a setting looks like at a glance: an app's own icon, or a wallpaper. Null for the others.</summary>
-        internal static FrameworkElement Picture(TweakDef t, double height)
+        /// <summary>
+        /// What a setting looks like at a glance: an app's own icon, or a wallpaper (square to line
+        /// up with icons, or wide). Null for the others.
+        /// </summary>
+        internal static FrameworkElement Picture(TweakDef t, double height, bool wide = false)
         {
             if (t.IconPath != null) return Kit.ProgramIcon(t.IconPath, t.Title, height);
             if (t.Handler == "startup-task") return Kit.LetterTile(t.Title, height);
             string design;
             if (t.Handler == "wallpaper" && t.Data.TryGetValue("design", out design))
-                return Kit.Picture(Wallpapers.Thumbnail(design), Math.Round(height * 16 / 9), height, Math.Max(3, height / 6));
+                return Kit.Picture(Wallpapers.Thumbnail(design), wide ? Math.Round(height * 16 / 9) : height, height, Math.Max(3, height / 4));
             return null;
         }
+
+        /// <summary>A startup app, from the Run keys, a Startup folder or the Store.</summary>
+        internal static bool IsApp(TweakDef t) { return t.IconPath != null || t.Handler == "startup-task"; }
 
         private async void ApplyReviewed(List<string> on, List<string> off, StyleDef style)
         {

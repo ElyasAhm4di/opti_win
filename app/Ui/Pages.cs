@@ -396,7 +396,7 @@ namespace OptiWin.Ui
             bar.Children.Add(icons);
             bar.Children.Add(new TextBlock
             {
-                Text = "9:41",
+                Text = "10:24",
                 FontSize = 8,
                 Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
                 HorizontalAlignment = HorizontalAlignment.Right,

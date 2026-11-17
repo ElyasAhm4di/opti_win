@@ -1,6 +1,6 @@
 # OptiWin
 
-Fixes the everyday annoyances of Windows 10 and 11: ads and nags, a search that goes to the web, hidden file extensions, a taskbar that shuffles your icons. One small app, nothing to install, and everything it changes can be undone.
+Makes Windows calmer, faster and nicer to look at: a Mac or Linux look in one click, fewer apps slowing down startup, a terminal that works like on Linux and macOS, and no more ads, nags or web results in search. One small app, nothing to install, and everything it changes can be undone.
 
 ![OptiWin home screen](docs/home.png)
 
@@ -21,20 +21,62 @@ OptiWin.exe --demo
 
 ## How it works
 
-- **One click.** "Review and apply" on the home screen gathers everything worth changing: the recommended settings plus a clean look (taskbar on the left, no widgets or Copilot button, a search icon instead of a box, an empty desktop). You see the full list and can untick anything before it applies.
-- **Nothing changes without your say-so.** OptiWin reads your settings and shows what it suggests. The home screen is a board of small switches, one per recommended setting, showing its real state.
-- **Or one by one.** Every setting also has its own switch that acts at once.
+- **One click.** "Review and apply" on the home screen gathers everything worth changing: the recommended settings (safer files, no ads or nags, a search that stays on your PC) and the apps that do not need to start with Windows. You see the full list and can untick anything before it applies.
+- **A whole look in one click.** Pick Mac, Linux or Clean Windows; see [Looks](#looks).
+- **Nothing changes without your say-so.** OptiWin reads your settings and shows what it suggests. Every setting also has its own switch that acts at once.
 - **Everything can be undone.** Before a setting is changed for the first time, its original value is saved. History lists what OptiWin changed, with an Undo button per line and an "Undo all".
 - **Only what it changed.** A setting that was already the way OptiWin recommends shows "Already set" and is left alone.
 - **Administrator rights only when needed.** Settings that need them carry a shield; Windows asks once per batch.
-- **No surprise restarts.** When File Explorer must restart to show a change, a bar offers it. It never happens by itself.
+- **No surprise restarts.** When File Explorer must restart to show a change, a bar offers it. The only exception is a look: its review says beforehand that the taskbar restarts for a second, so the result shows at once.
 - **It notices when Windows undoes your choices.** After an update resets a setting, the home screen says so and offers to turn it back on.
+- **It points out two antivirus programs running at once,** a common reason for a slow PC, and opens Installed apps so you can keep just one. It never uninstalls or switches off an antivirus itself.
 
-Each setting unfolds to show exactly what is written to the registry, and for the visible ones, a before/after sketch.
+Each setting unfolds to show exactly what is changed, and for the visible ones, a before/after sketch.
 
 ![A section with a setting unfolded](docs/section.png)
 
-The window follows your Windows light or dark mode and accent colour, works entirely from the keyboard (Ctrl+K or `/` jumps to search), exposes every control to screen readers, and honours the "animation effects" setting of Windows.
+The window follows your Windows light or dark mode and accent colour, has a see-through sidebar on Windows 11 (the same Mica material as the Settings app), works entirely from the keyboard (Ctrl+K or `/` jumps to search), exposes every control to screen readers, and honours the "animation effects" setting of Windows.
+
+## Looks
+
+Three looks, each a set of ordinary settings you can review, untick and undo:
+
+| Look | What changes |
+|---|---|
+| **Mac** | Taskbar icons in the centre, like a dock, and a taskbar that hides until you move the pointer to the bottom edge. No search box, Task view, Widgets or Copilot button. An empty desktop, and a dusk wallpaper. |
+| **Linux** | Dark mode, everything on the left like a desktop panel, the same tidy taskbar, an empty desktop and a northern-lights wallpaper. |
+| **Clean Windows** | Windows as you know it, without Widgets, Copilot, Task view or the search box, on a pastel wallpaper. |
+
+Switching from one look to another puts back what the previous one changed in its place (the taskbar that hides, the wallpaper, the icon position), and undoing everything brings back your own wallpaper and taskbar.
+
+The wallpapers are original pictures drawn by OptiWin at your screen's exact resolution and saved in `%LOCALAPPDATA%\OptiWin\Wallpapers`. Nothing is copied from Apple or anyone else. Windows stays Windows: a look cannot add a menu bar at the top of the screen or move the buttons of windows to the left.
+
+For a Mac habit that is hard to give up, File Explorer can also install **QuickLook**: select a file and press Space to see it.
+
+## Startup apps
+
+Many apps start with Windows and keep running in the background: chat apps, game launchers, updaters. Startup apps lists each of them with its own icon, in two groups:
+
+- **Can start later**: everyday apps. They are part of the one-click list on the home screen.
+- **Better left on**: drivers' companions (sound, touchpad, graphics), security, sync (OneDrive, Dropbox) and parts of Windows. They have a switch too, but are never proposed in bulk.
+
+OptiWin finds them where Task Manager does (the Run keys, the Startup folders, and Store apps such as Teams or Spotify) and turns them off the way Task Manager does: a "disabled" mark, nothing deleted. An app you turn off still opens normally when you click it, and you can let it start again from OptiWin, Task Manager or Settings.
+
+Two more things run in the background without being asked: Microsoft Edge preloads itself when you sign in, and keeps running after you close it. Both can be turned off here. Edge then says "Your browser is managed by your organization" in its settings; that only means a setting was chosen for it, here by you.
+
+## A terminal like Linux and macOS
+
+In the Developer section, "A Linux and Mac-style terminal" sets up Windows Terminal so it feels like the terminal of a Mac or a Linux PC:
+
+- **Bash opens by default**: Ubuntu if it is installed, otherwise the Bash that comes with Git for Windows (which OptiWin can install). `ls`, `grep`, `cat`, `ssh` and the rest work as you expect.
+- **Calm colours**: Catppuccin Mocha and Nord (two popular, MIT-licensed palettes), the Cascadia Code font, a little padding and a bar cursor. PowerShell and Command Prompt get the same look.
+- **Your `.bashrc` gains the usual aliases** (`ll`, `la`, coloured `ls` and `grep`) between `# >>> OptiWin >>>` and `# <<< OptiWin <<<`, and the Starship prompt if you install it.
+
+Nothing of Windows Terminal's own settings is rewritten except the default profile: the profiles and colours are added as a separate file (a Windows Terminal "fragment"), and undoing removes it and puts your default back. Close Windows Terminal and open it again to see the change.
+
+"sudo, as on Linux and Mac" turns on the `sudo` command of Windows 11 (version 24H2 and later) in its inline mode: type `sudo` before a command to run it as administrator in the same window. Microsoft notes that this mode is less isolated than the one that opens a new window; the setting says so before you turn it on.
+
+"Real Linux: Ubuntu" runs Microsoft's own `wsl --install -d Ubuntu` in a window with administrator rights. Windows then asks you to restart; after that, open Ubuntu from Start to choose a user name. Your PC needs virtualisation turned on, which most have.
 
 ## Settings
 
@@ -54,6 +96,7 @@ Find and open your files faster, without getting tricked.
 | Navigation pane follows the open folder |  |  |
 | Remove Gallery from the navigation pane |  |  |
 | Remove Home from the navigation pane |  |  |
+| Install QuickLook: preview a file with the space bar |  |  |
 
 ### Desktop & keyboard
 
@@ -88,6 +131,12 @@ Make Windows calmer and cleaner to look at: colours, taskbar and desktop.
 | Dark mode for Windows and apps |  |  |
 | Solid taskbar and menus |  |  |
 | A clean, empty desktop |  |  |
+| Taskbar icons in the centre |  |  |
+| Hide the taskbar until you need it |  |  |
+| No search on the taskbar |  |  |
+| Dusk wallpaper |  |  |
+| Aurora wallpaper |  |  |
+| Pastel wallpaper |  |  |
 
 ### Search
 
@@ -119,18 +168,34 @@ Fewer ads, nags and suggestions.
 | No offers based on your usage data | ✅ |  |
 | Quick access without recent files |  |  |
 
+### Startup apps (your choice)
+
+Apps that start with Windows and keep running in the background. Turning one off makes Windows start faster and frees memory; the app still opens when you click it.
+
+Every app that starts with Windows on your PC is listed with its own icon and a switch (see [Startup apps](#startup-apps)). Two more settings:
+
+| Setting | Recommended | Needs admin |
+|---|:-:|:-:|
+| Edge does not preload when you sign in |  | yes |
+| Edge quits when you close it |  | yes |
+
 ### Developer (your choice)
 
 For people who use the command line. If that is not you, nothing here is needed.
 
 | Setting | Recommended | Needs admin |
 |---|:-:|:-:|
+| A Linux and Mac-style terminal |  |  |
+| Real Linux: Ubuntu |  |  |
+| sudo, as on Linux and Mac |  | yes |
 | Windows Terminal by default | ✅ |  |
 | A nicer PowerShell | ✅ |  |
 | Allow your own PowerShell scripts | ✅ |  |
 | "python" no longer opens the Microsoft Store | ✅ |  |
 | Paths longer than 260 characters | ✅ | yes |
 | Git accepts long paths | ✅ |  |
+| Install Git for Windows (with Bash) |  |  |
+| Install Starship prompt |  |  |
 | Install PowerShell 7 |  |  |
 | Install Windows Terminal |  |  |
 | Windows developer mode *(advanced)* |  | yes |
@@ -150,7 +215,7 @@ Uninstalls, for your account and after confirmation: Clipchamp, News, Weather, S
 Some improvements stay manual, because they depend too much on your hardware or habits, or are too risky to automate:
 
 - **Windows Defender exclusions and Dev Drive** for faster builds: OptiWin does not touch your antivirus. Create a Dev Drive instead (Settings > System > Storage > Disks & volumes).
-- **`sudo`** (Windows 11 24H2): Settings > System > For developers.
+- **Uninstalling a second antivirus**: OptiWin points it out but leaves the choice and the uninstall to you (Settings > Apps > Installed apps), because antivirus programs are best removed with their own uninstaller.
 - **Grouping by date in Downloads**: right-click in the folder > Group by > (None).
 - **Default browser and apps**: Settings > Apps > Default apps.
 - **Windows Update active hours**: Settings > Windows Update > Advanced options.
@@ -161,6 +226,8 @@ Some improvements stay manual, because they depend too much on your hardware or 
 |---|---|
 | The original value of every setting OptiWin changed | `%LOCALAPPDATA%\OptiWin\state.json` |
 | Details of any error | `%LOCALAPPDATA%\OptiWin\optiwin.log` |
+| Wallpapers drawn by OptiWin | `%LOCALAPPDATA%\OptiWin\Wallpapers` |
+| The terminal's profiles and colours | `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OptiWin\optiwin.json` |
 
 OptiWin does not connect to the internet and collects nothing. The two exceptions are actions you start yourself: installing a tool runs `winget`, and uninstalling a preinstalled app asks Windows to do it.
 
@@ -170,13 +237,19 @@ Every change to this repository is built and checked on a real Windows machine b
 
 | Check | What it proves |
 |---|---|
-| Engine tests (`tests/OptiWin.Tests`) | Apply, undo, history and failure handling, against an in-memory registry. Runs anywhere. |
-| Self-test (`OptiWin.exe --selftest`) | Every registry setting is turned on, read back, undone, and the real Windows registry compared with how it started. |
-| Window test (`tests/ui-smoke.ps1`) | The real window is driven through its main journeys the way assistive tools drive it. |
-| Visual proof (`OptiWin.exe --selftest-visual`) | On a real desktop: the screen is photographed, the visible settings are turned on, File Explorer is restarted, and the pixels are checked (icons moved, desktop emptied, taskbar dark). Then everything is undone and the screen must match the original. |
+| Engine tests (`tests/OptiWin.Tests`) | Apply, undo, history, looks, startup apps, wallpapers, the terminal set-up and failure handling, against an in-memory PC. Runs anywhere. |
+| Self-test (`OptiWin.exe --selftest`) | Every registry setting, the wallpapers, the taskbar that hides and the terminal set-up are turned on, read back, undone, and the machine compared with how it started. A startup app and a Store app startup task are created, turned off and on again. The three looks are applied one after the other, then everything is undone and must match the start. |
+| Window test (`tests/ui-smoke.ps1`) | The real window is driven through its main journeys the way assistive tools drive it: one-click apply and undo, a startup app switched off and on, the terminal set-up, a look applied after its review, Undo all. |
+| Visual proof (`OptiWin.exe --selftest-visual`) | On a real desktop: the screen is photographed, settings are turned on, File Explorer is restarted, and the pixels are checked (icons moved, desktop emptied, taskbar dark). The Mac and Linux looks are applied: the screen must show OptiWin's wallpaper pixel for pixel, down to the bottom edge when the taskbar hides. Then everything is undone and the screen must match the original. |
 | Renders (`OptiWin.exe --screenshots`) | Every page is drawn in light and dark, from the demo PC and from the machine's real state. |
 
-What this does not cover: the build machine runs Windows Server 2025, which has no Widgets or Copilot, so those two settings are checked in the registry but not on screen. The window tests also run on one Windows build, not on every edition of Windows 10 and 11.  the checks run on one Windows version (the build machine's), not on every edition of Windows 10 and 11. A few settings depend on the Windows build; those that do not apply to yours are listed under "Not relevant on this PC" instead of being offered.
+What this does not cover:
+
+- The build machine runs Windows Server 2025, which has no Widgets, no Copilot and no antivirus registered with Windows Security, so those are checked in code and in the registry, not on screen.
+- Windows Terminal is never restarted on the build machine (its own console runs in it), so the terminal's new look is checked in its files, not on screen.
+- Ubuntu is not installed there (it needs a restart), and turning off Store apps and Edge's background modes is checked in the registry, not by watching what starts after a restart.
+- The see-through sidebar depends on the PC's graphics and on the "Transparency effects" setting; where Windows does not provide it, the sidebar is simply opaque.
+- The checks run on one Windows build, not on every edition of Windows 10 and 11. Settings that do not apply to yours are listed under "Not relevant on this PC" instead of being offered.
 
 ## Building it yourself
 
@@ -192,7 +265,7 @@ dotnet run --project tests/OptiWin.Tests -c Release
 
 ```
 app/Core/     The engine: registry access, catalogue, apply and undo, saved state
-app/Ui/       The interface (WPF, built in code)
+app/Ui/       The interface (WPF, built in code) and the wallpapers
 data/         The settings, one JSON file per section, embedded in the executable
 tests/        Engine tests and the window test
 ```
@@ -215,4 +288,4 @@ Adding a registry setting means adding a block to `data/<Section>.json`:
 }
 ```
 
-`admin` is `true` for `HKLM` and `HKCU\Software\Policies`. `minBuild` 22000 means Windows 11. `restart` is `Explorer`, `SignIn` or `Reboot`. The tests flag what is missing or inconsistent.
+`admin` is `true` for `HKLM` and `HKCU\Software\Policies`. `minBuild` 22000 means Windows 11. `restart` is `Explorer`, `SignIn`, `Reboot` or `Terminal`. Settings that exclude each other (two wallpapers, two taskbar alignments) share a `group`: turning one on undoes the other. The tests flag what is missing or inconsistent.

@@ -114,15 +114,15 @@ namespace OptiWin.Core
             new StyleDef
             {
                 Key = "mac", Name = "Mac", Wallpaper = "dusk",
-                Description = "A centred dock that hides itself, an empty desktop and a soft dusk wallpaper.",
-                Settings = new[] { "look.taskbar-center", "look.taskbar-autohide", "desktop.search-icon", "desktop.task-view-button",
+                Description = "A centred dock that hides itself, no search box, an empty desktop and a dusk wallpaper.",
+                Settings = new[] { "look.taskbar-center", "look.taskbar-autohide", "look.search-hidden", "desktop.task-view-button",
                                    "desktop.widgets", "desktop.copilot-button", "look.clean-desktop", "look.wallpaper-dusk" },
             },
             new StyleDef
             {
                 Key = "linux", Name = "Linux", Wallpaper = "aurora",
                 Description = "Dark mode, everything on the left, an empty desktop and northern lights.",
-                Settings = new[] { "desktop.taskbar-left", "desktop.search-icon", "desktop.task-view-button", "desktop.widgets",
+                Settings = new[] { "desktop.taskbar-left", "look.search-hidden", "desktop.task-view-button", "desktop.widgets",
                                    "desktop.copilot-button", "look.dark-mode", "look.clean-desktop", "look.wallpaper-aurora" },
                 Off = new[] { "look.taskbar-autohide" },
             },

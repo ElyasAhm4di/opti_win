@@ -123,6 +123,9 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
                 p.Directories(PythonAlias.Folder(p), "PythonSoftwareFoundation.Python*").Length > 0
                     ? "Python comes from the Microsoft Store, so these shortcuts are the right ones" : null },
             { "linux-terminal", (p, t) => LinuxTerminal.Unavailable(p) },
+            { "sudo", (p, t) =>
+                p.FileExists(p.Expand(@"%windir%\System32\sudo.exe")) || p.FileExists(p.Expand(@"%windir%\Sysnative\sudo.exe"))
+                    ? null : "Needs Windows 11 version 24H2 or later" },
             { "accessibility-off", (p, t) =>
                 {
                     foreach (RegistryEntry e in t.Registry)

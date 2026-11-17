@@ -108,6 +108,7 @@
       "section": "Taskbar",
       "title": "Shrink search to an icon",
       "why": "Frees up taskbar space. Press the Windows key and type to search.",
+      "group": "taskbar-search",
       "registry": [
         {
           "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",

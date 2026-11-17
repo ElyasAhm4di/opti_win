@@ -157,6 +157,25 @@ namespace OptiWin
                         platform.RegDeleteValue(path, testName);
                 }
 
+                // sudo: Windows itself must read the value OptiWin writes as the inline mode, the one
+                // that behaves like sudo on Linux and macOS.
+                TweakDef sudo = catalog.Find("developer.sudo");
+                if (engine.GetStatus(sudo).State == TweakState.NotApplicable) { skipped++; log.AppendLine("skip  sudo check (" + engine.GetStatus(sudo).Reason + ")"); }
+                else if (!platform.IsAdmin) { skipped++; log.AppendLine("skip  sudo check (needs administrator)"); }
+                else
+                {
+                    string sudoBefore = Fingerprint(platform, sudo);
+                    engine.Apply(new[] { sudo });
+                    string sudoExe = platform.FileExists(platform.Expand(@"%windir%\System32\sudo.exe")) ? platform.Expand(@"%windir%\System32\sudo.exe") : platform.Expand(@"%windir%\Sysnative\sudo.exe");
+                    ProcessResult config = platform.Run(sudoExe, "config", 15000);
+                    engine.Undo(new[] { sudo.Id });
+                    string said = (config.Output ?? "").Trim();
+                    log.AppendLine("info  sudo config says: " + said.Replace("\r", " ").Replace("\n", " "));
+                    if (said.IndexOf("inline", StringComparison.OrdinalIgnoreCase) < 0) fail("sudo: Windows does not report the inline mode");
+                    else if (Fingerprint(platform, sudo) != sudoBefore) fail("sudo: not restored");
+                    else { passed++; log.AppendLine("ok    sudo: Windows reports the inline mode, and it is undone"); }
+                }
+
                 // Styles, as the interface applies them, one after the other: each puts back what the
                 // previous one changed in its place, and undoing everything restores the machine.
                 var styleOps = new Operations(engine, new WindowsElevator(platform));

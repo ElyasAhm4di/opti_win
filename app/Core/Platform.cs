@@ -530,6 +530,22 @@ namespace OptiWin.Core
             SHAppBarMessage(0xA /* ABM_SETSTATE */, ref data);
             for (int i = 0; i < 20 && TaskbarAutoHide() != on; i++) System.Threading.Thread.Sleep(100);
             if (TaskbarAutoHide() != on) throw new InvalidOperationException("Windows did not change the taskbar.");
+
+            // File Explorer reads the choice back from here when it starts, so it also survives a
+            // restart of File Explorer that comes right after (byte 8, bit 0: hide automatically).
+            try
+            {
+                const string stuck = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3";
+                RegValue saved = RegGet(stuck, "Settings");
+                var bytes = saved == null ? null : saved.Value as byte[];
+                if (bytes != null && bytes.Length > 8)
+                {
+                    bytes = (byte[])bytes.Clone();
+                    bytes[8] = (byte)(on ? bytes[8] | 0x1 : bytes[8] & ~0x1);
+                    RegSet(stuck, "Settings", RegKind.Binary, bytes);
+                }
+            }
+            catch (Exception) { } // The live change above is what matters; this only makes it last.
         }
 
         [DllImport("user32.dll")]

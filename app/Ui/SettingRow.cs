@@ -85,7 +85,7 @@ namespace OptiWin.Ui
 
             // Apps show their own icon, wallpapers a small picture of themselves.
             object content = text;
-            FrameworkElement picture = Shell.Picture(tweak, tweak.IconPath != null ? 28 : 36);
+            FrameworkElement picture = Shell.Picture(tweak, Shell.IsApp(tweak) ? 28 : 36, true);
             if (picture != null)
             {
                 var withPicture = new DockPanel { LastChildFill = true };
