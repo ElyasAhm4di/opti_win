@@ -15,6 +15,10 @@ Say ''
 Say '== winget'
 if (Get-Command winget -ErrorAction SilentlyContinue) {
     Say (winget --version)
+    foreach ($q in 'QuickLook', 'Quick Look') {
+        $r = winget search $q --accept-source-agreements --disable-interactivity 2>&1 | Select-Object -Last 8
+        Say ("search '" + $q + "':"); $r | ForEach-Object { Say ("   " + "$_".Trim()) }
+    }
     foreach ($id in 'QL-Win.QuickLook', 'Starship.Starship', 'DEVCOM.JetBrainsMonoNerdFont', 'Microsoft.PowerToys',
                      'voidtools.Everything', 'Microsoft.WindowsTerminal', 'Microsoft.PowerShell', 'Flow-Launcher.Flow-Launcher',
                      'Git.Git', 'Microsoft.WSL', 'Canonical.Ubuntu.2404') {
@@ -35,40 +39,12 @@ foreach ($p in $packages) {
 }
 Get-ChildItem C:\Windows\Fonts -Filter 'Cascadia*' -ErrorAction SilentlyContinue | ForEach-Object { Say ("system font: " + $_.Name) }
 
-$fragDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\OptiWinProbe'
-New-Item -ItemType Directory -Force $fragDir | Out-Null
-$fragment = @'
-{
-  "profiles": [
-    { "name": "Probe Bash", "commandline": "C:\\Program Files\\Git\\bin\\bash.exe --login -i" },
-    { "name": "Probe Fixed", "guid": "{8b0f7b6a-1c2d-4e5f-9a0b-123456789abc}", "commandline": "cmd.exe" }
-  ],
-  "schemes": [
-    { "name": "Probe Scheme", "background": "#1E1E2E", "foreground": "#CDD6F4",
-      "black": "#45475A", "red": "#F38BA8", "green": "#A6E3A1", "yellow": "#F9E2AF", "blue": "#89B4FA", "purple": "#F5C2E7", "cyan": "#94E2D5", "white": "#BAC2DE",
-      "brightBlack": "#585B70", "brightRed": "#F38BA8", "brightGreen": "#A6E3A1", "brightYellow": "#F9E2AF", "brightBlue": "#89B4FA", "brightPurple": "#F5C2E7", "brightCyan": "#94E2D5", "brightWhite": "#A6ADC8" }
-  ]
+# Never start or stop Windows Terminal here: the build machine's own console runs inside it.
+foreach ($p in $packages) {
+    $settings = Join-Path $env:LOCALAPPDATA ("Packages\" + $p.PackageFamilyName + "\LocalState\settings.json")
+    Say ("settings.json exists: " + (Test-Path $settings) + " at " + $settings)
 }
-'@
-[IO.File]::WriteAllText((Join-Path $fragDir 'probe.json'), $fragment, (New-Object System.Text.UTF8Encoding $false))
-
-if ($wt) {
-    $proc = Start-Process -FilePath $wt.Source -PassThru
-    Start-Sleep -Seconds 12
-    $candidates = @(
-        (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\settings.json')
-    )
-    foreach ($p in $packages) { $candidates += (Join-Path $env:LOCALAPPDATA ("Packages\" + $p.PackageFamilyName + "\LocalState\settings.json")) }
-    foreach ($path in $candidates) {
-        if (Test-Path $path) {
-            Say ("settings.json: " + $path)
-            Get-Content $path | ForEach-Object { Say ("  | " + $_) }
-        }
-        else { Say ("no settings at " + $path) }
-    }
-    Get-Process -Name WindowsTerminal -ErrorAction SilentlyContinue | Stop-Process -Force
-}
-Remove-Item -Recurse -Force $fragDir -ErrorAction SilentlyContinue
+Say ("Fragments folder exists: " + (Test-Path (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments')))
 
 Say ''
 Say '== Git'
