@@ -55,23 +55,6 @@
           "value": 1
         }
       ]
-    },
-    {
-      "id": "look.compact-taskbar",
-      "section": "Taskbar and desktop",
-      "title": "Compact taskbar",
-      "why": "A slimmer taskbar that gives your windows a little more room.",
-      "keywords": "small size height",
-      "minBuild": 22000,
-      "restart": "Explorer",
-      "registry": [
-        {
-          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
-          "name": "TaskbarSi",
-          "type": "DWord",
-          "value": 0
-        }
-      ]
     }
   ]
 }

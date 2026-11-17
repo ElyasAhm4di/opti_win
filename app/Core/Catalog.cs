@@ -93,7 +93,7 @@ namespace OptiWin.Core
         public static readonly string[] CleanLook =
         {
             "desktop.taskbar-left", "desktop.widgets", "desktop.copilot-button", "desktop.task-view-button",
-            "desktop.search-icon", "look.compact-taskbar", "look.clean-desktop",
+            "desktop.search-icon", "look.clean-desktop",
         };
 
         public readonly List<ModuleDef> Modules = new List<ModuleDef>();

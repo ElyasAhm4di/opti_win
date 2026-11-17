@@ -21,6 +21,7 @@ OptiWin.exe --demo
 
 ## How it works
 
+- **One click for the look.** The home screen has a "Clean look" card: taskbar on the left, no widgets or Copilot button, a search icon instead of a box, and an empty desktop. It shows what would change and lets you untick anything first.
 - **Nothing changes without your say-so.** OptiWin reads your settings and shows what it suggests. The home screen is a board of small switches, one per recommended setting, showing its real state.
 - **One click, or one by one.** "Review and turn on" lists what would change and lets you untick anything first. Every setting also has its own switch that acts at once.
 - **Everything can be undone.** Before a setting is changed for the first time, its original value is saved. History lists what OptiWin changed, with an Undo button per line and an "Undo all".
@@ -78,6 +79,16 @@ Taskbar, Start menu, windows, keyboard and mouse.
 | Stop the keyboard layout from switching by itself |  |  |
 | Constant mouse speed |  |  |
 
+### Look & feel (your choice)
+
+Make Windows calmer and cleaner to look at: colours, taskbar and desktop.
+
+| Setting | Recommended | Needs admin |
+|---|:-:|:-:|
+| Dark mode for Windows and apps |  |  |
+| Solid taskbar and menus |  |  |
+| A clean, empty desktop |  |  |
+
 ### Search
 
 Find what you are looking for, without a detour through the web.
@@ -132,7 +143,6 @@ Uninstall preinstalled apps you never use. They stay available in the Microsoft 
 
 Uninstalls, for your account and after confirmation: Clipchamp, News, Weather, Solitaire Collection, Microsoft 365 (Office), Tips, Get Help, Feedback Hub, Cortana.
 
-
 "A nicer PowerShell" adds a block between `# >>> OptiWin >>>` and `# <<< OptiWin <<<` to your PowerShell profile. The rest of the profile is left alone, and undoing removes only that block.
 
 ## What OptiWin leaves to you
@@ -163,9 +173,10 @@ Every change to this repository is built and checked on a real Windows machine b
 | Engine tests (`tests/OptiWin.Tests`) | Apply, undo, history and failure handling, against an in-memory registry. Runs anywhere. |
 | Self-test (`OptiWin.exe --selftest`) | Every registry setting is turned on, read back, undone, and the real Windows registry compared with how it started. |
 | Window test (`tests/ui-smoke.ps1`) | The real window is driven through its main journeys the way assistive tools drive it. |
+| Visual proof (`OptiWin.exe --selftest-visual`) | On a real desktop: the screen is photographed, the visible settings are turned on, File Explorer is restarted, and the pixels are checked (icons moved, desktop emptied, taskbar dark). Then everything is undone and the screen must match the original. |
 | Renders (`OptiWin.exe --screenshots`) | Every page is drawn in light and dark, from the demo PC and from the machine's real state. |
 
-What this does not cover: the checks run on one Windows version (the build machine's), not on every edition of Windows 10 and 11. A few settings depend on the Windows build; those that do not apply to yours are listed under "Not relevant on this PC" instead of being offered.
+What this does not cover: the build machine runs Windows Server 2025, which has no Widgets or Copilot, so those two settings are checked in the registry but not on screen. The window tests also run on one Windows build, not on every edition of Windows 10 and 11.  the checks run on one Windows version (the build machine's), not on every edition of Windows 10 and 11. A few settings depend on the Windows build; those that do not apply to yours are listed under "Not relevant on this PC" instead of being offered.
 
 ## Building it yourself
 

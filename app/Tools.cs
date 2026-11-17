@@ -311,7 +311,8 @@ namespace OptiWin
                 var engine = new Engine(platform, catalog);
                 log.AppendLine("Windows build " + platform.Build + ", screen " + GetSystemMetrics(0) + "x" + GetSystemMetrics(1));
 
-                Action<string> shot = name => Capture(Path.Combine(dir, name + ".png"));
+                var shots = new Dictionary<string, System.Drawing.Bitmap>();
+                Action<string> shot = name => shots[name] = Capture(Path.Combine(dir, name + ".png"));
                 Action<string[], bool> change = (ids, on) =>
                 {
                     List<ChangeResult> results = on ? engine.Apply(ids.Select(id => catalog.Find(id))) : engine.Undo(ids);
@@ -320,20 +321,31 @@ namespace OptiWin
                     System.Threading.Thread.Sleep(7000);
                 };
 
-                shot("v1-before");
+                // A setting that is "on" in the registry but changes nothing on screen is the worst kind of
+                // bug, so each effect is checked on the pixels, and the build fails if one stops showing.
+                Action<bool, string> expect = (ok, what) => { log.AppendLine((ok ? "ok    visible: " : "FAIL  not visible: ") + what); if (!ok) failures++; };
 
-                string[] taskbar = { "desktop.taskbar-left", "desktop.search-icon", "desktop.task-view-button", "desktop.copilot-button", "desktop.widgets", "look.compact-taskbar" };
+                shot("v1-before");
+                int w = shots["v1-before"].Width, h = shots["v1-before"].Height;
+
+                string[] taskbar = { "desktop.taskbar-left", "desktop.search-icon", "desktop.task-view-button", "desktop.copilot-button", "desktop.widgets" };
                 change(taskbar, true);
                 shot("v2-taskbar");
+                expect(Differs(shots["v1-before"], shots["v2-taskbar"], 0, h - 48, 140, 48) > 400, "icons moved to the left of the taskbar");
+                expect(Differs(shots["v1-before"], shots["v2-taskbar"], w / 2 - 260, h - 48, 520, 48) > 800, "the middle of the taskbar changed (search box and Task view gone)");
 
                 change(new[] { "look.clean-desktop" }, true);
                 shot("v3-clean-desktop");
+                expect(Differs(shots["v2-taskbar"], shots["v3-clean-desktop"], 0, 0, 100, 120) > 400, "desktop icons are hidden");
 
                 change(new[] { "look.dark-mode", "look.solid-surfaces" }, true);
                 shot("v4-dark");
+                expect(Brightness(shots["v3-clean-desktop"], w - 400, h - 12) - Brightness(shots["v4-dark"], w - 400, h - 12) > 40, "the taskbar turned dark");
 
                 change(taskbar.Concat(new[] { "look.clean-desktop", "look.dark-mode", "look.solid-surfaces" }).ToArray(), false);
                 shot("v5-restored");
+                expect(Differs(shots["v1-before"], shots["v5-restored"], 0, h - 48, w - 260, 48) < 60, "the taskbar is exactly as it was after undoing");
+                expect(Differs(shots["v1-before"], shots["v5-restored"], 0, 0, 100, 120) < 60, "the desktop icons are back after undoing");
 
                 int left = engine.LoadState().Count;
                 log.AppendLine(left == 0 ? "ok    everything is back as it was" : "FAIL  " + left + " settings still recorded");
@@ -349,15 +361,33 @@ namespace OptiWin
             return failures == 0 ? 0 : 1;
         }
 
-        private static void Capture(string path)
+        private static System.Drawing.Bitmap Capture(string path)
         {
             int width = GetSystemMetrics(0), height = GetSystemMetrics(1);
-            using (var bitmap = new System.Drawing.Bitmap(width, height))
-            {
-                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bitmap))
-                    g.CopyFromScreen(0, 0, 0, 0, bitmap.Size);
-                bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
-            }
+            var bitmap = new System.Drawing.Bitmap(width, height);
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bitmap))
+                g.CopyFromScreen(0, 0, 0, 0, bitmap.Size);
+            bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            return bitmap;
+        }
+
+        /// <summary>How many pixels of a rectangle are noticeably different between two pictures.</summary>
+        private static int Differs(System.Drawing.Bitmap a, System.Drawing.Bitmap b, int x, int y, int width, int height)
+        {
+            int count = 0;
+            for (int j = Math.Max(0, y); j < Math.Min(a.Height, y + height); j++)
+                for (int i = Math.Max(0, x); i < Math.Min(a.Width, x + width); i++)
+                {
+                    System.Drawing.Color p = a.GetPixel(i, j), q = b.GetPixel(i, j);
+                    if (Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B) > 45) count++;
+                }
+            return count;
+        }
+
+        private static int Brightness(System.Drawing.Bitmap a, int x, int y)
+        {
+            System.Drawing.Color p = a.GetPixel(Math.Min(x, a.Width - 1), Math.Min(y, a.Height - 1));
+            return (p.R + p.G + p.B) / 3;
         }
     }
 }

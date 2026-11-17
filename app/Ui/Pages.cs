@@ -197,7 +197,7 @@ namespace OptiWin.Ui
                 text.Children.Add(Kit.Text("Clean look", 16, "Text", true));
                 TextBlock sub = Kit.Text(todo.Count == 0
                     ? "Your taskbar and desktop are already clean."
-                    : "Taskbar on the left, no widgets, no Copilot button, a slim taskbar and an empty desktop. You review each part first.", 14, "Text2");
+                    : "Taskbar on the left, no widgets, no Copilot button, a search icon instead of a box, and an empty desktop. You review each part first.", 14, "Text2");
                 sub.Margin = new Thickness(0, 4, 0, 0);
                 sub.MaxWidth = 470;
                 text.Children.Add(sub);
