@@ -29,6 +29,7 @@
       "keywords": "center align start button",
       "minBuild": 22000,
       "preview": "taskbar",
+      "group": "taskbar-align",
       "registry": [
         {
           "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",

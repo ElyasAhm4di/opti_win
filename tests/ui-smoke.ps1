@@ -100,23 +100,30 @@ try {
     Say "Window shown after $startup ms"
     Say ''
 
-    Step 'home shows what there is to improve' {
-        Find-Element '19 improvements ready' | Out-Null
+    Step 'home shows what there is to improve, startup apps included' {
+        $title = Find-Element '^\d+ improvements ready$' -Like
+        $script:ready = [int]($title.Current.Name -replace '\D', '')
+        # The demo PC: the recommended settings not yet in place, and six apps that can start later.
+        if ($script:ready -lt 18) { throw "Only $($script:ready) improvements are offered." }
+        Find-Element 'Open Installed apps' $T::Button | Out-Null   # two antivirus programs are pointed out
+        Find-Element 'Use the Mac look' $T::Button | Out-Null
         Save-Screen 'window-1-home'
     }
 
-    Step 'review lists the settings, and turning them on updates the home page' {
+    Step 'review lists the changes, and applying them updates the home page' {
         Invoke-Element (Find-Element 'Review and apply' $T::Button)
-        Invoke-Element (Find-Element 'Turn on (19)' $T::Button)
-        Find-Element 'Everything is in order' | Out-Null
-        Find-Element '19 settings turned on' | Out-Null
+        Find-Element "Apply $ready changes" | Out-Null
+        Find-Element 'Discord' $T::CheckBox | Out-Null   # startup apps are listed with the settings
+        Invoke-Element (Find-Element "Apply ($ready)" $T::Button)
+        Find-Element 'Everything is in order' -TimeoutSeconds 30 | Out-Null
+        Find-Element "$ready changes applied" | Out-Null
         Save-Screen 'window-2-all-on'
     }
 
     Step 'the notification undoes the whole batch' {
         Invoke-Element (Find-Element 'Undo' $T::Button)
-        Find-Element '19 improvements ready' | Out-Null
-        Find-Element '19 changes undone' | Out-Null   # the work itself is finished, not just announced
+        Find-Element "$ready improvements ready" -TimeoutSeconds 30 | Out-Null
+        Find-Element "$ready changes undone" | Out-Null   # the work itself is finished, not just announced
     }
 
     Step 'a section opens from the rail' {
@@ -185,6 +192,42 @@ try {
         Find-Element 'No settings found' | Out-Null
         $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('')
         Find-Element 'Uninstall: Clipchamp' $T::Button | Out-Null
+    }
+
+    Step 'a startup app is stopped and allowed again with its switch' {
+        Select-Element (Find-Element 'Startup apps' $T::RadioButton)
+        $switch = Find-Element 'Discord, starts with Windows' $T::CheckBox
+        if ((Get-Toggle $switch) -ne 'On') { throw "Discord should start with Windows; its switch is $(Get-Toggle $switch)." }
+        Switch-Element $switch
+        Start-Sleep -Milliseconds 900
+        if ((Get-Toggle $switch) -ne 'Off') { throw 'The switch did not stay off.' }
+        Find-Element '^Stop \d+ apps? starting with Windows$' $T::Button -Like | Out-Null
+        Save-Screen 'window-5-startup'
+        Switch-Element $switch
+        Start-Sleep -Milliseconds 900
+        if ((Get-Toggle $switch) -ne 'On') { throw 'Discord was not allowed to start again.' }
+    }
+
+    Step 'the terminal is made Linux-like, and the bar says how to see it' {
+        Select-Element (Find-Element 'Developer' $T::RadioButton)
+        $switch = Find-Element 'A Linux and Mac-style terminal' $T::CheckBox
+        Switch-Element $switch
+        Find-Element 'Close Windows Terminal and open it again to see its new look.' | Out-Null
+        if ((Get-Toggle $switch) -ne 'On') { throw 'The switch is not on.' }
+    }
+
+    Step 'a whole look is applied after its review, then everything is undone' {
+        Select-Element (Find-Element 'Look & feel' $T::RadioButton)
+        Invoke-Element (Find-Element 'Use the Mac look' $T::Button)
+        Find-Element 'Apply the Mac look' | Out-Null
+        Invoke-Element (Find-Element '^Apply \(\d+\)$' $T::Button -Like)
+        Find-Element 'The Mac look is on' -TimeoutSeconds 30 | Out-Null
+        Find-Element 'In use' | Out-Null
+        Save-Screen 'window-6-mac-look'
+        Select-Element (Find-Element 'History' $T::RadioButton)
+        Invoke-Element (Find-Element 'Undo all' $T::Button)
+        Invoke-Element (Find-Element '^Undo \d+ changes$' $T::Button -Like)   # the dialog's own button
+        Find-Element 'OptiWin has not changed anything yet' -TimeoutSeconds 30 | Out-Null
     }
 
     $process.Refresh()

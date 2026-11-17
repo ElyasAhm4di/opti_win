@@ -5,6 +5,31 @@
   "optIn": true,
   "tweaks": [
     {
+      "id": "developer.linux-terminal",
+      "section": "Terminal",
+      "title": "A Linux and Mac-style terminal",
+      "why": "Windows Terminal opens on Bash with ls, grep and ssh, on a soft dark theme. Ubuntu is used instead when it is installed.",
+      "keywords": "bash shell unix linux mac zsh theme catppuccin starship ls grep",
+      "kind": "Custom",
+      "handler": "linux-terminal",
+      "precondition": "linux-terminal",
+      "restart": "Terminal",
+      "detail": "Adds a theme file to Windows Terminal (Fragments\\OptiWin), makes Bash or Ubuntu the default profile in its settings, and adds Linux-style aliases (ll, la, colours) to ~/.bashrc. Undo removes all three."
+    },
+    {
+      "id": "developer.install-ubuntu",
+      "section": "Terminal",
+      "title": "Real Linux: Ubuntu",
+      "why": "Installs Ubuntu inside Windows (WSL): the real Linux terminal, with apt and every Linux tool.",
+      "keywords": "wsl linux ubuntu apt bash",
+      "kind": "Custom",
+      "handler": "wsl-install",
+      "reversible": false,
+      "restart": "Reboot",
+      "minBuild": 19041,
+      "detail": "Runs \"wsl --install -d Ubuntu\" in a window with administrator rights. Windows then asks you to restart; after that, open Ubuntu from Start to choose a user name. Your PC must have virtualisation turned on (most do)."
+    },
+    {
       "id": "developer.default-terminal",
       "section": "Terminal",
       "title": "Windows Terminal by default",
@@ -97,6 +122,22 @@
       "handler": "git-long-paths",
       "precondition": "git",
       "detail": "Runs: git config --global core.longpaths true"
+    },
+    {
+      "id": "developer.install-git",
+      "section": "Tools to install",
+      "title": "Git for Windows (with Bash)",
+      "why": "Git and Git Bash, the Linux shell the terminal setting above uses.",
+      "kind": "Winget",
+      "packageId": "Git.Git"
+    },
+    {
+      "id": "developer.install-starship",
+      "section": "Tools to install",
+      "title": "Starship prompt",
+      "why": "The colourful, informative prompt of popular Linux setups. The Bash setting above turns it on.",
+      "kind": "Winget",
+      "packageId": "Starship.Starship"
     },
     {
       "id": "developer.install-powershell7",

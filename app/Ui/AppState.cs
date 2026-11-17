@@ -30,11 +30,25 @@ namespace OptiWin.Ui
             { RestartKind.Explorer, new HashSet<string>() },
             { RestartKind.SignIn, new HashSet<string>() },
             { RestartKind.Reboot, new HashSet<string>() },
+            { RestartKind.Terminal, new HashSet<string>() },
         };
 
         public int PendingExplorer { get { return _waiting[RestartKind.Explorer].Count; } }
         public bool PendingSignIn { get { return _waiting[RestartKind.SignIn].Count > 0; } }
         public bool PendingReboot { get { return _waiting[RestartKind.Reboot].Count > 0; } }
+        public bool PendingTerminal { get { return _waiting[RestartKind.Terminal].Count > 0; } }
+
+        /// <summary>Antivirus programs Windows reports as on. Read in the background after the window opens.</summary>
+        public string[] Antivirus = new string[0];
+
+        public async Task LoadAntivirusAsync()
+        {
+            string[] found;
+            try { found = Inline ? Ops.Platform.ActiveAntivirus() : await Task.Run(() => Ops.Platform.ActiveAntivirus()); }
+            catch (Exception) { found = new string[0]; }
+            Antivirus = found ?? new string[0];
+            Raise(new string[0]);
+        }
 
         /// <summary>Screenshots and tests run everything inline, so each step is finished when it returns.</summary>
         public bool Inline;
@@ -103,8 +117,22 @@ namespace OptiWin.Ui
         /// </summary>
         public List<TweakDef> Improvements()
         {
-            var wanted = new HashSet<string>(RecommendedEverywhere().Select(t => t.Id).Concat(Catalog.CleanLook));
+            var wanted = new HashSet<string>(RecommendedEverywhere().Select(t => t.Id).Concat(StartupLater().Select(t => t.Id)));
             return Catalog.Tweaks.Where(t => wanted.Contains(t.Id) && !IsNA(t)).ToList();
+        }
+
+        /// <summary>Startup apps that can start later: not hardware, security, sync or Windows itself.</summary>
+        public List<TweakDef> StartupLater()
+        {
+            ModuleDef m = Catalog.Module(Startup.ModuleKey);
+            return m == null ? new List<TweakDef>() : m.Tweaks.Where(t => t.Section == Startup.Later && !IsNA(t)).ToList();
+        }
+
+        /// <summary>Startup apps that currently start with Windows.</summary>
+        public int StartingWithWindows()
+        {
+            ModuleDef m = Catalog.Module(Startup.ModuleKey);
+            return m == null ? 0 : m.Tweaks.Count(t => t.Inverted && !IsNA(t) && !ShownOn(t));
         }
 
         /// <summary>Settings OptiWin turned on that Windows has since put back (typically after an update).</summary>

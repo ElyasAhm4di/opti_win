@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using OptiWin.Core;
 
 namespace OptiWin.Ui
@@ -26,16 +27,18 @@ namespace OptiWin.Ui
             lede.MaxWidth = 600;
             lede.Margin = new Thickness(0, 6, 0, 0);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 22, 0, 0) };
+            var antivirus = new ContentControl { Focusable = false };
             var notice = new ContentControl { Focusable = false };
 
             var rows = new StackPanel();
-            var board = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = rows, Margin = new Thickness(0, 30, 0, 0) };
+            var board = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = rows };
             board.Paint(Border.BackgroundProperty, "Layer").Paint(Border.BorderBrushProperty, "Stroke");
 
             var minis = new Dictionary<string, MiniSwitch>();
             var miniButtons = new Dictionary<string, Button>();
             var counters = new List<KeyValuePair<ModuleDef, TextBlock>>();
             List<ModuleDef> modules = _s.Catalog.Modules;
+            StackPanel startupStrip = null;
 
             for (int i = 0; i < modules.Count; i++)
             {
@@ -47,22 +50,23 @@ namespace OptiWin.Ui
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
 
-                var hover = new Border { Opacity = 0, CornerRadius = new CornerRadius(first ? 7 : 0, first ? 7 : 0, last ? 7 : 0, last ? 7 : 0) }.Paint(Border.BackgroundProperty, "Hover");
+                var hover = new Border { Opacity = 0, CornerRadius = new CornerRadius(first ? 9 : 0, first ? 9 : 0, last ? 9 : 0, last ? 9 : 0) }.Paint(Border.BackgroundProperty, "Hover");
                 SetColumnSpan(hover, 4);
                 row.Children.Add(hover);
                 if (!first)
                 {
-                    var separator = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Top }.Paint(Border.BackgroundProperty, "Stroke");
+                    var separator = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(52, 0, 0, 0) }.Paint(Border.BackgroundProperty, "Stroke");
                     SetColumnSpan(separator, 4);
                     row.Children.Add(separator);
                 }
 
                 var name = new StackPanel { Orientation = Orientation.Horizontal };
-                name.Children.Add(Kit.Icon(Xaml.ModuleIcons[m.Key]));
+                name.Children.Add(Kit.Tile(m.Key, Xaml.ModuleIcons[m.Key], 26));
                 TextBlock label = Kit.Text(m.Label, 14, "Text", true);
                 label.Margin = new Thickness(12, 0, 0, 1);
+                label.VerticalAlignment = VerticalAlignment.Center;
                 name.Children.Add(label);
-                var open = new Button { Style = Kit.Style("Plain"), Content = name, Padding = new Thickness(16, 8, 8, 8), HorizontalContentAlignment = HorizontalAlignment.Left };
+                var open = new Button { Style = Kit.Style("Plain"), Content = name, Padding = new Thickness(14, 8, 8, 8), HorizontalContentAlignment = HorizontalAlignment.Left };
                 AutomationProperties.SetName(open, "Open " + m.Label);
                 Route target = new Route { Page = "module", Key = m.Key };
                 open.Click += (s, e) => Navigate(target);
@@ -70,7 +74,12 @@ namespace OptiWin.Ui
 
                 List<TweakDef> recommended = _s.Recommended(m);
                 FrameworkElement middle;
-                if (recommended.Count > 0)
+                if (m.Key == Startup.ModuleKey)
+                {
+                    startupStrip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false };
+                    middle = startupStrip;
+                }
+                else if (recommended.Count > 0)
                 {
                     var strip = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Opacity = m.OptIn ? 0.75 : 1 };
                     foreach (TweakDef t in recommended)
@@ -88,7 +97,7 @@ namespace OptiWin.Ui
                 else
                 {
                     int count = m.Tweaks.Count(t => !_s.IsNA(t));
-                    bool apps = m.Tweaks.All(t => t.Kind == TweakKind.Appx);
+                    bool apps = m.Tweaks.Count > 0 && m.Tweaks.All(t => t.Kind == TweakKind.Appx);
                     TextBlock note = Kit.Text(count + (apps ? Kit.Plural(count, " preinstalled app", " preinstalled apps") : Kit.Plural(count, " setting", " settings")), 14, "Text2");
                     note.VerticalAlignment = VerticalAlignment.Center;
                     middle = note;
@@ -117,7 +126,7 @@ namespace OptiWin.Ui
                 rows.Children.Add(row);
             }
 
-            string lastKey = null;
+            string lastKey = null, lastStartup = null, lastAntivirus = null;
             Action<ICollection<string>> update = ids =>
             {
                 foreach (var pair in minis)
@@ -133,8 +142,25 @@ namespace OptiWin.Ui
                 }
                 foreach (var pair in counters)
                 {
+                    if (pair.Key.Key == Startup.ModuleKey)
+                    {
+                        int starting = _s.StartingWithWindows();
+                        pair.Value.Text = starting + " at startup";
+                        continue;
+                    }
                     List<TweakDef> rec = _s.Recommended(pair.Key);
                     pair.Value.Text = pair.Key.OptIn || rec.Count == 0 ? "Your choice" : rec.Count(_s.ShownOn) + " of " + rec.Count;
+                }
+                if (startupStrip != null) lastStartup = FillStartupStrip(startupStrip, lastStartup);
+
+                string avKey = string.Join("|", _s.Antivirus);
+                if (avKey != lastAntivirus)
+                {
+                    lastAntivirus = avKey;
+                    antivirus.Content = _s.Antivirus.Length < 2 ? null : Notice(
+                        Kit.Sentence(Kit.List(_s.Antivirus) + (_s.Antivirus.Length == 2 ? " are both" : " are all") +
+                        " protecting this PC. Several antivirus programs slow Windows down and get in each other's way: keep one and uninstall the others"),
+                        "Open Installed apps", () => _s.Ops.Platform.OpenUri("ms-settings:appsfeatures"), "warning");
                 }
 
                 List<TweakDef> wanted = _s.Improvements();
@@ -149,7 +175,7 @@ namespace OptiWin.Ui
                 if (todo.Count > 0)
                 {
                     title.Text = todo.Count + Kit.Plural(todo.Count, " improvement ready", " improvements ready");
-                    lede.Text = "Safer files, fewer ads and nags, a search that stays on your PC, and a cleaner taskbar and desktop. You see the full list before anything changes.";
+                    lede.Text = "Safer files, fewer ads and nags, a search that stays on your PC, and fewer apps slowing down startup. You see the full list before anything changes.";
                     Button review = Kit.Button("Review and apply", "BtnBig",
                         () => Review(_s.Improvements().Where(t => !_s.ShownOn(t)).Select(t => t.Id).ToList()));
                     actions.Children.Add(review);
@@ -163,7 +189,7 @@ namespace OptiWin.Ui
                 else
                 {
                     title.Text = "Everything is in order";
-                    lede.Text = "All " + wanted.Count + " improvements are on. The rest is a matter of taste: browse the sections to choose.";
+                    lede.Text = "All " + wanted.Count + " improvements are on. The rest is a matter of taste: pick a look below, or browse the sections.";
                 }
                 actions.Visibility = todo.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -179,12 +205,208 @@ namespace OptiWin.Ui
             page.Children.Add(title);
             page.Children.Add(lede);
             page.Children.Add(actions);
+            page.Children.Add(antivirus);
             page.Children.Add(notice);
+            page.Children.Add(SectionTitle("Choose a look", "Like a Mac, like a beautiful Linux desktop, or Windows without the clutter. You see each change before it is made."));
+            page.Children.Add(StyleGallery());
+            page.Children.Add(SectionTitle("Sections", null));
             page.Children.Add(board);
             return page;
         }
 
-        private FrameworkElement Notice(string text, string action, Action onAction)
+        /// <summary>The icons of the apps that start with Windows, at most eight, then "+N".</summary>
+        private string FillStartupStrip(StackPanel strip, string lastKey)
+        {
+            ModuleDef m = _s.Catalog.Module(Startup.ModuleKey);
+            List<TweakDef> starting = m.Tweaks.Where(t => !_s.IsNA(t) && t.Inverted && !_s.ShownOn(t)).ToList();
+            string key = string.Join(",", starting.Select(t => t.Id));
+            if (key == lastKey) return key;
+            strip.Children.Clear();
+            if (starting.Count == 0)
+            {
+                strip.Children.Add(Kit.Text(m.Tweaks.Count == 0 ? "No apps start with Windows" : "Only what you chose", 14, "Text2"));
+                return key;
+            }
+            foreach (TweakDef t in starting.Take(8))
+            {
+                FrameworkElement icon = Picture(t, 20);
+                icon.Margin = new Thickness(0, 0, 6, 0);
+                strip.Children.Add(icon);
+            }
+            if (starting.Count > 8)
+            {
+                TextBlock more = Kit.Text("+" + (starting.Count - 8), 13, "Text2");
+                more.VerticalAlignment = VerticalAlignment.Center;
+                more.Margin = new Thickness(2, 0, 0, 0);
+                strip.Children.Add(more);
+            }
+            return key;
+        }
+
+        private static FrameworkElement SectionTitle(string title, string sub)
+        {
+            var head = new StackPanel { Margin = new Thickness(2, 34, 0, 12) };
+            head.Children.Add(Kit.Text(title, 18, "Text", true));
+            if (sub != null)
+            {
+                TextBlock text = Kit.Text(sub, 13, "Text2");
+                text.Margin = new Thickness(0, 2, 0, 0);
+                text.MaxWidth = 600;
+                head.Children.Add(text);
+            }
+            return head;
+        }
+
+        // =====================================================================================
+        // Styles: a whole look in one click
+        // =====================================================================================
+
+        private FrameworkElement StyleGallery()
+        {
+            var grid = new Grid();
+            StyleDef[] styles = Catalog.Styles;
+            for (int i = 0; i < styles.Length; i++)
+            {
+                if (i > 0) grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            }
+            var badges = new List<KeyValuePair<StyleDef, FrameworkElement>>();
+            for (int i = 0; i < styles.Length; i++)
+            {
+                FrameworkElement badge;
+                FrameworkElement card = StyleCard(styles[i], out badge);
+                SetColumn(card, i * 2);
+                grid.Children.Add(card);
+                badges.Add(new KeyValuePair<StyleDef, FrameworkElement>(styles[i], badge));
+            }
+
+            string lastKey = null;
+            Action<ICollection<string>> update = ids =>
+            {
+                string key = string.Join(",", badges.Select(b => StyleIsOn(b.Key) ? "1" : "0"));
+                if (key == lastKey) return;
+                lastKey = key;
+                foreach (var pair in badges) pair.Value.Visibility = StyleIsOn(pair.Key) ? Visibility.Visible : Visibility.Collapsed;
+            };
+            _live.Add(update);
+            update(null);
+            return grid;
+        }
+
+        private FrameworkElement StyleCard(StyleDef style, out FrameworkElement badge)
+        {
+            var preview = new Grid { Height = 128 };
+            preview.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(9, 9, 0, 0),
+                Background = new ImageBrush(Wallpapers.Thumbnail(style.Wallpaper)) { Stretch = Stretch.UniformToFill },
+            });
+            preview.Children.Add(MockDesktop(style.Key));
+
+            var inUse = new StackPanel { Orientation = Orientation.Horizontal };
+            FrameworkElement check = Kit.Icon("check", 12, "Ok");
+            check.Margin = new Thickness(0, 0, 5, 0);
+            inUse.Children.Add(check);
+            inUse.Children.Add(new TextBlock { Text = "In use", FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)) });
+            badge = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(8, 2, 10, 3),
+                Margin = new Thickness(8),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+                Background = new SolidColorBrush(Color.FromArgb(235, 255, 255, 255)),
+                Child = inUse,
+                Visibility = Visibility.Collapsed,
+            };
+            // The check keeps a dark green on the white badge whatever the theme.
+            ((FrameworkElement)check).Resources["Ok"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x7B, 0x0F));
+            preview.Children.Add(badge);
+
+            var text = new StackPanel { Margin = new Thickness(14, 11, 14, 14) };
+            text.Children.Add(Kit.Text(style.Name, 15, "Text", true));
+            TextBlock about = Kit.Text(style.Description, 13, "Text2");
+            about.Margin = new Thickness(0, 2, 0, 0);
+            text.Children.Add(about);
+
+            var layout = new StackPanel();
+            layout.Children.Add(preview);
+            layout.Children.Add(text);
+
+            var card = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = layout };
+            card.Paint(Border.BackgroundProperty, "Layer").Paint(Border.BorderBrushProperty, "Stroke");
+
+            var button = new Button { Style = Kit.Style("Plain"), Content = card, VerticalAlignment = VerticalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch, Cursor = System.Windows.Input.Cursors.Hand };
+            AutomationProperties.SetName(button, "Use the " + style.Name + " look");
+            AutomationProperties.SetHelpText(button, style.Description);
+            button.Click += (s, e) => ApplyStyle(style);
+            button.MouseEnter += (s, e) => card.Paint(Border.BorderBrushProperty, "Accent");
+            button.MouseLeave += (s, e) => card.Paint(Border.BorderBrushProperty, "Stroke");
+            return button;
+        }
+
+        private static readonly string[] MockColours = { "#3B82F6", "#FF9F0A", "#30D158", "#FF375F", "#BF5AF2", "#32ADE6", "#5E5CE6" };
+
+        /// <summary>A sketch of the taskbar each style gives: a floating dock, a panel on the left, or a tidy bar.</summary>
+        private static FrameworkElement MockDesktop(string style)
+        {
+            Func<int, double, FrameworkElement> app = (i, size) => new Border
+            {
+                Width = size,
+                Height = size,
+                CornerRadius = new CornerRadius(size * 0.28),
+                Margin = new Thickness(1.6, 0, 1.6, 0),
+                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(MockColours[i % MockColours.Length])),
+            };
+            var icons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+
+            if (style == "mac")
+            {
+                for (int i = 0; i < 7; i++) icons.Children.Add(app(i, 11));
+                return new Border
+                {
+                    Child = icons,
+                    Padding = new Thickness(5, 4, 5, 4),
+                    Margin = new Thickness(0, 0, 0, 9),
+                    CornerRadius = new CornerRadius(7),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Background = new SolidColorBrush(Color.FromArgb(80, 255, 255, 255)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(110, 255, 255, 255)),
+                    BorderThickness = new Thickness(0.8),
+                };
+            }
+
+            bool linux = style == "linux";
+            if (!linux)
+            {
+                // A start button, then the apps, all in the middle.
+                icons.Children.Add(new Border { Width = 9, Height = 9, CornerRadius = new CornerRadius(2), Margin = new Thickness(1.6, 0, 3, 0), Background = new SolidColorBrush(Color.FromRgb(0x60, 0xCD, 0xFF)) });
+            }
+            else
+            {
+                icons.Margin = new Thickness(6, 0, 0, 0);
+                icons.Children.Add(new Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 0, 4, 0), Fill = new SolidColorBrush(Color.FromRgb(0x88, 0xC0, 0xD0)) });
+            }
+            for (int i = 0; i < 5; i++) icons.Children.Add(app(i, 9));
+            icons.HorizontalAlignment = linux ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+
+            var bar = new Grid { Height = 17, VerticalAlignment = VerticalAlignment.Bottom };
+            bar.Children.Add(new Border { Background = new SolidColorBrush(linux ? Color.FromArgb(230, 0x1E, 0x1E, 0x2E) : Color.FromArgb(215, 0x20, 0x20, 0x24)) });
+            bar.Children.Add(icons);
+            bar.Children.Add(new TextBlock
+            {
+                Text = "9:41",
+                FontSize = 8,
+                Foreground = new SolidColorBrush(Color.FromArgb(200, 255, 255, 255)),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 7, 1),
+            });
+            return bar;
+        }
+
+        private FrameworkElement Notice(string text, string action, Action onAction, string icon = "info")
         {
             var row = new DockPanel { LastChildFill = true };
             Button button = Kit.Button(action, "Btn", onAction);
@@ -192,7 +414,7 @@ namespace OptiWin.Ui
             button.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(button, Dock.Right);
             row.Children.Add(button);
-            FrameworkElement info = Kit.Icon("info", 16, "Text");
+            FrameworkElement info = Kit.Icon(icon, 16, icon == "warning" ? "Warn" : "Text");
             info.Margin = new Thickness(0, 0, 12, 0);
             DockPanel.SetDock(info, Dock.Left);
             row.Children.Add(info);
@@ -213,14 +435,28 @@ namespace OptiWin.Ui
             List<TweakDef> unavailable = m.Tweaks.Where(_s.IsNA).ToList();
             List<TweakDef> regular = usable.Where(t => !t.Advanced).ToList();
             List<TweakDef> advanced = usable.Where(t => t.Advanced).ToList();
+            bool startup = m.Key == Startup.ModuleKey;
 
             var action = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(24, 0, 0, 2) };
             var page = new StackPanel();
-            page.Children.Add(Header(m.Label, m.Description, action));
+            page.Children.Add(Header(m.Label, m.Description, action, m.Key));
+
+            if (m.Key == "Look")
+            {
+                TextBlock styles = Kit.Text("Styles", 14, "Text", true);
+                styles.Margin = new Thickness(2, 0, 0, 8);
+                page.Children.Add(styles);
+                page.Children.Add(StyleGallery());
+                page.Children.Add(new Border { Height = 28 });
+            }
+            if (startup && usable.Count == 0)
+                page.Children.Add(Empty("No apps start with Windows", "When an app you install starts with Windows, it appears here with a switch to stop it."));
 
             var rowsById = new Dictionary<string, SettingRow>();
-            foreach (IGrouping<string, TweakDef> section in regular.GroupBy(t => t.Section ?? ""))
-                page.Children.Add(Group(section.Key, section.ToList(), rowsById));
+            // Startup apps first, then what else runs in the background.
+            foreach (IGrouping<string, TweakDef> section in regular.GroupBy(t => t.Section ?? "")
+                         .OrderBy(g => !startup ? 0 : g.Key == Startup.Later ? 0 : g.Key == Startup.Keep ? 1 : 2))
+                page.Children.Add(Group(section.Key, section.ToList(), rowsById, startup ? StartupNote(section.Key) : null));
 
             if (advanced.Count > 0)
                 page.Children.Add(Fold("Advanced", advanced.Count + Kit.Plural(advanced.Count, " setting", " settings") + ", for when you know you need them",
@@ -251,7 +487,7 @@ namespace OptiWin.Ui
                         if (rowsById.TryGetValue(id, out row)) row.Update();
                     }
 
-                List<TweakDef> rec = _s.Recommended(m);
+                List<TweakDef> rec = startup ? _s.StartupLater() : _s.Recommended(m);
                 List<TweakDef> todo = rec.Where(t => !_s.ShownOn(t)).ToList();
                 string key = todo.Count + "/" + rec.Count;
                 if (key == lastKey) return;
@@ -260,8 +496,11 @@ namespace OptiWin.Ui
                 if (rec.Count == 0) action.Content = null;
                 else if (todo.Count > 0)
                 {
-                    Button all = Kit.Button(todo.Count == 1 ? "Turn on the recommended setting" : "Turn on the " + todo.Count + " recommended",
-                        "BtnAccent", () => Review(_s.Recommended(m).Where(t => !_s.ShownOn(t)).Select(t => t.Id).ToList()));
+                    string label = startup
+                        ? "Stop " + todo.Count + Kit.Plural(todo.Count, " app", " apps") + " starting with Windows"
+                        : todo.Count == 1 ? "Turn on the recommended setting" : "Turn on the " + todo.Count + " recommended";
+                    Button all = Kit.Button(label, "BtnAccent", () => Review((startup ? _s.StartupLater() : _s.Recommended(m))
+                        .Where(t => !_s.ShownOn(t)).Select(t => t.Id).ToList()));
                     action.Content = all;
                     if (hadFocus) all.Focus();
                 }
@@ -271,7 +510,7 @@ namespace OptiWin.Ui
                     FrameworkElement check = Kit.Icon("check", 16, "Ok");
                     check.Margin = new Thickness(0, 0, 8, 0);
                     done.Children.Add(check);
-                    done.Children.Add(Kit.Text("Recommended settings are on", 14, "Text2"));
+                    done.Children.Add(Kit.Text(startup ? "Only what is needed starts with Windows" : "Recommended settings are on", 14, "Text2"));
                     action.Content = done;
                 }
             };
@@ -282,7 +521,14 @@ namespace OptiWin.Ui
             return page;
         }
 
-        private FrameworkElement Header(string title, string lede, FrameworkElement action)
+        private static string StartupNote(string section)
+        {
+            if (section == Startup.Later) return "Nothing needs these the moment Windows starts. Turned off, they still open when you click them.";
+            if (section == Startup.Keep) return "Drivers, security, sync and Windows itself. They can be turned off, but you would miss them.";
+            return "What Edge keeps running without being asked.";
+        }
+
+        private FrameworkElement Header(string title, string lede, FrameworkElement action, string tileKey = null)
         {
             var text = new StackPanel();
             TextBlock heading = Kit.Text(title, 28, "Text", true);
@@ -299,18 +545,32 @@ namespace OptiWin.Ui
                 DockPanel.SetDock(action, Dock.Right);
                 head.Children.Add(action);
             }
+            if (tileKey != null && Xaml.ModuleIcons.ContainsKey(tileKey))
+            {
+                FrameworkElement tile = Kit.Tile(tileKey, Xaml.ModuleIcons[tileKey], 48);
+                tile.VerticalAlignment = VerticalAlignment.Top;
+                tile.Margin = new Thickness(0, 2, 18, 0);
+                DockPanel.SetDock(tile, Dock.Left);
+                head.Children.Add(tile);
+            }
             head.Children.Add(text);
             return head;
         }
 
-        private FrameworkElement Group(string title, List<TweakDef> tweaks, Dictionary<string, SettingRow> rowsById)
+        private FrameworkElement Group(string title, List<TweakDef> tweaks, Dictionary<string, SettingRow> rowsById, string note = null)
         {
             var group = new StackPanel { Margin = new Thickness(0, 0, 0, 24) };
             if (!string.IsNullOrEmpty(title))
             {
                 TextBlock heading = Kit.Text(title, 14, "Text", true);
-                heading.Margin = new Thickness(2, 0, 0, 8);
+                heading.Margin = new Thickness(2, 0, 0, note == null ? 8 : 0);
                 group.Children.Add(heading);
+            }
+            if (note != null)
+            {
+                TextBlock aside = Kit.Text(note, 13, "Text2");
+                aside.Margin = new Thickness(2, 0, 0, 8);
+                group.Children.Add(aside);
             }
             group.Children.Add(RowList(tweaks, rowsById));
             return group;
@@ -330,7 +590,7 @@ namespace OptiWin.Ui
 
         private static Border Surface(UIElement content)
         {
-            var surface = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Child = content };
+            var surface = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Child = content };
             return surface.Paint(Border.BackgroundProperty, "Layer").Paint(Border.BorderBrushProperty, "Stroke");
         }
 
@@ -413,14 +673,15 @@ namespace OptiWin.Ui
                 action.Content = undoable.Count > 1
                     ? Kit.Button("Undo all", "Btn", () => Dialog("Undo " + undoable.Count + " changes?",
                         "Windows gets back the settings it had before OptiWin. You can turn them on again afterwards.",
-                        null, "Undo all", "Keep my settings", true, () => UndoMany(undoable.Select(t => t.Id).ToList())))
+                        null, "Undo " + undoable.Count + " changes", "Keep my settings", true, () => UndoMany(undoable.Select(t => t.Id).ToList())))
                     : null;
 
                 var list = new StackPanel();
                 for (int i = 0; i < items.Count; i++)
                 {
                     TweakDef t = items[i];
-                    string name = t.Kind == TweakKind.Appx ? t.Title + " (uninstalled)" : t.Kind == TweakKind.Winget ? t.Title + " (installed)" : t.Title;
+                    string name = t.Kind == TweakKind.Appx ? t.Title + " (uninstalled)" : t.Kind == TweakKind.Winget ? t.Title + " (installed)"
+                        : t.Inverted ? t.Title + " (does not start with Windows)" : t.Title;
                     string where = _s.Catalog.Module(t.Module).Label + ", " + Kit.When(_s.Applied[t.Id].AppliedAt, _s.Now) + ".";
                     if (!t.Reversible) where += t.Kind == TweakKind.Appx ? " Can be reinstalled from the Microsoft Store." : " Cannot be undone automatically.";
                     else if (_s.IsOff(t)) where += " Windows has reset it since.";
@@ -442,6 +703,10 @@ namespace OptiWin.Ui
                     side.Margin = new Thickness(16, 0, 0, 0);
                     DockPanel.SetDock(side, Dock.Right);
                     line.Children.Add(side);
+                    FrameworkElement picture = Picture(t, 28) ?? Kit.Tile(t.Module, Xaml.ModuleIcons[t.Module], 28);
+                    picture.Margin = new Thickness(0, 0, 14, 0);
+                    DockPanel.SetDock(picture, Dock.Left);
+                    line.Children.Add(picture);
                     line.Children.Add(text);
                     list.Children.Add(new Border { BorderThickness = new Thickness(0, i == 0 ? 0 : 1, 0, 0), Child = line }.Paint(Border.BorderBrushProperty, "Stroke"));
                 }
@@ -459,7 +724,7 @@ namespace OptiWin.Ui
             TextBlock sub = Kit.Text(text, 14, "Text2");
             sub.Margin = new Thickness(0, 4, 0, 0);
             content.Children.Add(sub);
-            var box = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Padding = new Thickness(24, 32, 24, 32), Child = content };
+            var box = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(24, 32, 24, 32), Child = content };
             return box.Paint(Border.BorderBrushProperty, "Stroke");
         }
 

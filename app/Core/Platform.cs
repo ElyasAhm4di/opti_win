@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32;
 
@@ -17,6 +18,13 @@ namespace OptiWin.Core
         public object Value;
 
         public RegValue(RegKind kind, object value) { Kind = kind; Value = value; }
+    }
+
+    /// <summary>What a program file says about itself.</summary>
+    public sealed class AppIdentity
+    {
+        public string Description;
+        public string Company;
     }
 
     public sealed class ProcessResult
@@ -63,6 +71,43 @@ namespace OptiWin.Core
 
         /// <summary>The same command as right-click on the desktop &gt; View &gt; Show desktop icons.</summary>
         void ToggleDesktopIcons();
+
+        /// <summary>Names of the values stored in a registry key (empty when the key does not exist).</summary>
+        string[] RegValueNames(string path);
+
+        /// <summary>Files of a folder matching a pattern such as "*.lnk" (empty when the folder does not exist).</summary>
+        string[] ListFiles(string directory, string pattern);
+
+        string UserStartupFolder { get; }
+        string CommonStartupFolder { get; }
+
+        /// <summary>Where a shortcut (.lnk) points, or null.</summary>
+        string ShortcutTarget(string shortcut);
+
+        /// <summary>The name and publisher written inside a program file, or null.</summary>
+        AppIdentity Describe(string program);
+
+        /// <summary>Replaces %ProgramFiles%, %USERPROFILE% and the like.</summary>
+        string Expand(string text);
+
+        /// <summary>Antivirus programs Windows reports as switched on (empty on Windows Server).</summary>
+        string[] ActiveAntivirus();
+
+        string GetWallpaper();
+        void SetWallpaper(string path);
+
+        /// <summary>Whether the taskbar hides itself, or null when the taskbar is not available.</summary>
+        bool? TaskbarAutoHide();
+        void SetTaskbarAutoHide(bool on);
+
+        /// <summary>Width and height of the main screen, in pixels.</summary>
+        int[] ScreenSize();
+
+        /// <summary>Starts a program with administrator rights in its own visible window and waits for it. Returns its exit code.</summary>
+        int RunElevatedVisible(string exe, string arguments);
+
+        /// <summary>Opens a page of Windows Settings (ms-settings:...) or another address, as a click on a link would.</summary>
+        void OpenUri(string uri);
     }
 
     public static class RegPath
@@ -347,6 +392,176 @@ namespace OptiWin.Core
             if (DesktopIconsVisible() == before) throw new InvalidOperationException("Windows did not show or hide the desktop icons.");
         }
 
+        // ---- startup apps, programs ---------------------------------------------------------
+
+        public string[] RegValueNames(string path)
+        {
+            string sub;
+            using (RegistryKey root = OpenBase(path, out sub))
+            using (RegistryKey key = root.OpenSubKey(sub, false))
+                return key == null ? new string[0] : key.GetValueNames();
+        }
+
+        public string[] ListFiles(string directory, string pattern)
+        {
+            try { return Directory.Exists(directory) ? Directory.GetFiles(directory, pattern) : new string[0]; }
+            catch (Exception) { return new string[0]; }
+        }
+
+        public string UserStartupFolder { get { return Environment.GetFolderPath(Environment.SpecialFolder.Startup); } }
+        public string CommonStartupFolder { get { return Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup); } }
+
+        public string ShortcutTarget(string shortcut)
+        {
+            object shell = null, link = null;
+            try
+            {
+                Type type = Type.GetTypeFromProgID("WScript.Shell");
+                if (type == null) return null;
+                shell = Activator.CreateInstance(type);
+                link = type.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, shell, new object[] { shortcut });
+                string target = link.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, link, null) as string;
+                return string.IsNullOrEmpty(target) ? null : target;
+            }
+            catch (Exception) { return null; }
+            finally
+            {
+                if (link != null && Marshal.IsComObject(link)) Marshal.ReleaseComObject(link);
+                if (shell != null && Marshal.IsComObject(shell)) Marshal.ReleaseComObject(shell);
+            }
+        }
+
+        public AppIdentity Describe(string program)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(program) || !File.Exists(program)) return null;
+                FileVersionInfo info = FileVersionInfo.GetVersionInfo(program);
+                return new AppIdentity { Description = Clean(info.FileDescription) ?? Clean(info.ProductName), Company = Clean(info.CompanyName) };
+            }
+            catch (Exception) { return null; }
+        }
+
+        private static string Clean(string text)
+        {
+            string s = (text ?? "").Trim();
+            return s.Length == 0 ? null : s;
+        }
+
+        public string Expand(string text) { return Environment.ExpandEnvironmentVariables(text ?? ""); }
+
+        public string[] ActiveAntivirus()
+        {
+            var names = new List<string>();
+            try
+            {
+                using (var searcher = new System.Management.ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT displayName, productState FROM AntiVirusProduct"))
+                using (System.Management.ManagementObjectCollection products = searcher.Get())
+                {
+                    foreach (System.Management.ManagementBaseObject product in products)
+                    {
+                        using (product)
+                        {
+                            uint state = Convert.ToUInt32(product["productState"]);
+                            string name = Convert.ToString(product["displayName"]);
+                            // The middle byte of the state says whether real-time protection is on.
+                            if ((state & 0xF000) == 0x1000 && !string.IsNullOrEmpty(name) && !names.Contains(name)) names.Add(name);
+                        }
+                    }
+                }
+            }
+            catch (Exception) { } // Windows Server has no Security Center.
+            return names.ToArray();
+        }
+
+        // ---- wallpaper, taskbar, screen -----------------------------------------------------
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool SystemParametersInfo(uint action, uint param, StringBuilder value, uint winIni);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "SystemParametersInfo")]
+        private static extern bool SystemParametersInfoSet(uint action, uint param, string value, uint winIni);
+
+        public string GetWallpaper()
+        {
+            var path = new StringBuilder(1024);
+            return SystemParametersInfo(0x0073 /* SPI_GETDESKWALLPAPER */, (uint)path.Capacity, path, 0) ? path.ToString() : "";
+        }
+
+        public void SetWallpaper(string path)
+        {
+            // Saved in the profile and announced to every window, as the Settings app does.
+            if (!SystemParametersInfoSet(0x0014 /* SPI_SETDESKWALLPAPER */, 0, path ?? "", 0x01 | 0x02))
+                throw new InvalidOperationException("Windows did not accept the wallpaper.");
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct AppBarData
+        {
+            public int Size;
+            public IntPtr Window;
+            public uint CallbackMessage;
+            public uint Edge;
+            public int Left, Top, Right, Bottom;
+            public IntPtr Param;
+        }
+
+        [DllImport("shell32.dll")]
+        private static extern IntPtr SHAppBarMessage(uint message, ref AppBarData data);
+
+        private static AppBarData Taskbar()
+        {
+            return new AppBarData { Size = Marshal.SizeOf(typeof(AppBarData)), Window = FindWindow("Shell_TrayWnd", null) };
+        }
+
+        public bool? TaskbarAutoHide()
+        {
+            AppBarData data = Taskbar();
+            if (data.Window == IntPtr.Zero) return null;
+            return (SHAppBarMessage(0x4 /* ABM_GETSTATE */, ref data).ToInt64() & 0x1 /* ABS_AUTOHIDE */) != 0;
+        }
+
+        public void SetTaskbarAutoHide(bool on)
+        {
+            AppBarData data = Taskbar();
+            if (data.Window == IntPtr.Zero) throw new InvalidOperationException("The taskbar is not available right now. Try again in a moment.");
+            // The same switch as Settings > Personalization > Taskbar > Automatically hide the taskbar.
+            data.Param = (IntPtr)(on ? 0x1 /* ABS_AUTOHIDE */ : 0x2 /* ABS_ALWAYSONTOP */);
+            SHAppBarMessage(0xA /* ABM_SETSTATE */, ref data);
+            for (int i = 0; i < 20 && TaskbarAutoHide() != on; i++) System.Threading.Thread.Sleep(100);
+            if (TaskbarAutoHide() != on) throw new InvalidOperationException("Windows did not change the taskbar.");
+        }
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
+
+        public int[] ScreenSize() { return new[] { GetSystemMetrics(0), GetSystemMetrics(1) }; }
+
+        public int RunElevatedVisible(string exe, string arguments)
+        {
+            var info = new ProcessStartInfo(exe, arguments) { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Normal };
+            try
+            {
+                using (Process process = Process.Start(info))
+                {
+                    if (process == null) throw new InvalidOperationException("Windows could not start " + exe + ".");
+                    process.WaitForExit();
+                    return process.ExitCode;
+                }
+            }
+            catch (System.ComponentModel.Win32Exception error)
+            {
+                if (error.NativeErrorCode == 1223) throw new InvalidOperationException("Administrator permission was declined.");
+                throw new InvalidOperationException(error.Message);
+            }
+        }
+
+        public void OpenUri(string uri)
+        {
+            try { using (Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })) { } }
+            catch (Exception) { } // Nothing to open it with: the link simply does nothing.
+        }
+
         public void RestartExplorer()
         {
             foreach (Process p in Process.GetProcessesByName("explorer"))
@@ -499,5 +714,81 @@ namespace OptiWin.Core
             if (DesktopIcons == null) throw new InvalidOperationException("The desktop is not available right now. Try again in a moment.");
             DesktopIcons = !DesktopIcons;
         }
+
+        public readonly Dictionary<string, string> Shortcuts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, AppIdentity> Identities = new Dictionary<string, AppIdentity>(StringComparer.OrdinalIgnoreCase);
+        public string[] Antivirus = new string[0];
+        public string Wallpaper = @"C:\Windows\Web\Wallpaper\Windows\img0.jpg";
+        public bool? AutoHide = false;
+        public int[] Screen = { 1920, 1080 };
+        public Func<string, string, int> ElevatedRunner;
+
+        public string[] RegValueNames(string path)
+        {
+            Dictionary<string, RegValue> key;
+            return _keys.TryGetValue(path, out key) ? key.Keys.ToArray() : new string[0];
+        }
+
+        public string[] ListFiles(string directory, string pattern)
+        {
+            string folder = directory.TrimEnd('\\', '/');
+            string suffix = pattern.TrimStart('*');
+            return Files.Keys.Where(f =>
+            {
+                int cut = f.LastIndexOfAny(new[] { '\\', '/' });
+                return cut > 0 && string.Equals(f.Substring(0, cut), folder, StringComparison.OrdinalIgnoreCase) &&
+                       f.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
+            }).ToArray();
+        }
+
+        public string UserStartupFolder { get { return @"C:\Users\demo\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup"; } }
+        public string CommonStartupFolder { get { return @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp"; } }
+
+        public string ShortcutTarget(string shortcut)
+        {
+            string target;
+            return Shortcuts.TryGetValue(shortcut, out target) ? target : null;
+        }
+
+        public AppIdentity Describe(string program)
+        {
+            AppIdentity identity;
+            return program != null && Identities.TryGetValue(program, out identity) ? identity : null;
+        }
+
+        public string Expand(string text)
+        {
+            string s = text ?? "";
+            var known = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "%ProgramFiles%", @"C:\Program Files" }, { "%ProgramFiles(x86)%", @"C:\Program Files (x86)" },
+                { "%LOCALAPPDATA%", LocalAppData }, { "%APPDATA%", @"C:\Users\demo\AppData\Roaming" },
+                { "%USERPROFILE%", @"C:\Users\demo" }, { "%windir%", @"C:\Windows" }, { "%SystemRoot%", @"C:\Windows" },
+            };
+            foreach (var pair in known)
+                s = System.Text.RegularExpressions.Regex.Replace(s, System.Text.RegularExpressions.Regex.Escape(pair.Key), pair.Value.Replace("$", "$$"), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return s;
+        }
+
+        public string[] ActiveAntivirus() { return Antivirus; }
+        public string GetWallpaper() { return Wallpaper; }
+        public void SetWallpaper(string path) { Wallpaper = path ?? ""; }
+        public bool? TaskbarAutoHide() { return AutoHide; }
+
+        public void SetTaskbarAutoHide(bool on)
+        {
+            if (AutoHide == null) throw new InvalidOperationException("The taskbar is not available right now. Try again in a moment.");
+            AutoHide = on;
+        }
+
+        public int[] ScreenSize() { return Screen; }
+
+        public int RunElevatedVisible(string exe, string arguments)
+        {
+            Commands.Add("elevated: " + exe + " " + arguments);
+            return ElevatedRunner == null ? 0 : ElevatedRunner(exe, arguments);
+        }
+
+        public void OpenUri(string uri) { Commands.Add("open: " + uri); }
     }
 }

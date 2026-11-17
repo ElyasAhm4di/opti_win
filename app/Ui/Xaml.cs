@@ -325,7 +325,7 @@ namespace OptiWin.Ui
         /// <summary>The colour names the theme provides. Everything on screen is painted with one of these.</summary>
         public static readonly string[] ThemeKeys =
         {
-            "Bg", "Layer", "Layer2", "Hover", "Stroke", "StrokeControl", "Text", "Text2", "Text3",
+            "Bg", "Rail", "Layer", "Layer2", "Hover", "Stroke", "StrokeControl", "Text", "Text2", "Text3",
             "Ok", "Warn", "Bad", "Scrim", "Accent", "OnAccent", "AccentSoft",
         };
 
@@ -347,13 +347,15 @@ namespace OptiWin.Ui
             { "close", "M 4,4 l 8,8 M 12,4 l -8,8" },
             { "warning", "M 8,2.5 L 14,13 H 2 Z M 8,6.5 v 3 M 8,11.2 v 0.3" },
             { "sun", "M 8,5 a 3,3 0 1 0 0.01,0 Z M 8,1.5 v 1.5 M 8,13 v 1.5 M 1.5,8 H 3 M 13,8 h 1.5 M 3.4,3.4 l 1,1 M 11.6,11.6 l 1,1 M 12.6,3.4 l -1,1 M 4.4,11.6 l -1,1" },
+            { "power", "M 8,2 v 5.5 M 4.6,4.2 a 5,5 0 1 0 6.8,0" },
+            { "palette", "M 8,2 a 6,6 0 1 0 0,12 c 1,0 1.4,-0.9 0.9,-1.7 c -0.5,-0.8 0,-1.8 1,-1.8 h 1.3 a 2.8,2.8 0 0 0 2.8,-2.8 c 0,-3.1 -2.7,-5.7 -6,-5.7 Z M 5,7.5 v 0.2 M 7.5,5 v 0.2 M 10.5,5.5 v 0.2" },
             { "info", "M 8,14 A 6,6 0 1 0 8,2 a 6,6 0 0 0 0,12 Z M 8,7.3 v 3.4 M 8,5.2 v 0.3" },
         };
 
         /// <summary>Which icon each section uses.</summary>
         public static readonly Dictionary<string, string> ModuleIcons = new Dictionary<string, string>
         {
-            { "Explorer", "folder" }, { "Desktop", "desktop" }, { "Look", "sun" }, { "Search", "search" },
+            { "Explorer", "folder" }, { "Desktop", "desktop" }, { "Look", "palette" }, { "Search", "search" }, { "Startup", "power" },
             { "Quiet", "quiet" }, { "Developer", "terminal" }, { "Apps", "apps" },
         };
     }

@@ -116,8 +116,8 @@ namespace OptiWin.Tests
 
         private static void TestCatalogueIsConsistent()
         {
-            Same(7, Catalog.Modules.Count, "sections");
-            Same(64, Catalog.Tweaks.Count, "settings");
+            Same(8, Catalog.Modules.Count, "sections");
+            Same(75, Catalog.Tweaks.Count, "settings");
             foreach (TweakDef t in Catalog.Tweaks)
             {
                 Check(t.Id.StartsWith(t.Module.ToLowerInvariant() + ".", StringComparison.Ordinal), t.Id + " is prefixed by its section");
@@ -135,7 +135,7 @@ namespace OptiWin.Tests
                 bool system = t.Registry.Any(e => e.Path.StartsWith("HKLM\\", StringComparison.Ordinal) ||
                                                   e.Path.StartsWith("HKCU\\Software\\Policies\\", StringComparison.Ordinal));
                 if (system) Check(t.Admin, t.Id + " writes to a protected place, so it is marked admin");
-                if (t.Admin) Check(t.Kind == TweakKind.Registry, t.Id + " is admin, so it must be plain registry values");
+                if (t.Admin) Check(t.Kind == TweakKind.Registry, t.Id + " is admin, so it must be plain registry values (the helper replays only those)");
             }
         }
 

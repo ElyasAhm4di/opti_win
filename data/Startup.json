@@ -1,0 +1,42 @@
+{
+  "key": "Startup",
+  "label": "Startup apps",
+  "description": "Apps that start with Windows and keep running in the background. Turning one off makes Windows start faster and frees memory; the app still opens when you click it.",
+  "optIn": true,
+  "tweaks": [
+    {
+      "id": "startup.edge-startup-boost",
+      "section": "In the background",
+      "title": "Edge does not preload when you sign in",
+      "why": "Microsoft Edge starts hidden copies of itself with Windows so it opens faster. If you use another browser, that memory is wasted.",
+      "keywords": "edge browser preload boost memory ram",
+      "admin": true,
+      "warning": "Edge's own settings page will then say \"Your browser is managed by your organization\". That only means a setting was chosen for it, here by you.",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "startup.edge-background",
+      "section": "In the background",
+      "title": "Edge quits when you close it",
+      "why": "Otherwise Edge keeps running after its last window is closed, for extensions and notifications.",
+      "keywords": "edge browser background memory ram close",
+      "admin": true,
+      "warning": "Edge's own settings page will then say \"Your browser is managed by your organization\". That only means a setting was chosen for it, here by you.",
+      "registry": [
+        {
+          "path": "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

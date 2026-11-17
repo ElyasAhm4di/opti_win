@@ -23,6 +23,44 @@ namespace OptiWin.Core
             return value;
         }
 
+        /// <summary>
+        /// Like Parse, but also accepts // and /* */ comments and trailing commas, as found in
+        /// settings files people edit by hand (Windows Terminal's, for example).
+        /// </summary>
+        public static object ParseLenient(string text)
+        {
+            if (text == null) throw new FormatException("JSON text is missing.");
+            var sb = new StringBuilder(text.Length);
+            bool inString = false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (inString)
+                {
+                    sb.Append(c);
+                    if (c == '\\' && i + 1 < text.Length) { sb.Append(text[++i]); continue; }
+                    if (c == '"') inString = false;
+                    continue;
+                }
+                if (c == '"') { inString = true; sb.Append(c); continue; }
+                if (c == '/' && i + 1 < text.Length && text[i + 1] == '/')
+                {
+                    while (i < text.Length && text[i] != '\n') i++;
+                    sb.Append('\n');
+                    continue;
+                }
+                if (c == '/' && i + 1 < text.Length && text[i + 1] == '*')
+                {
+                    int end = text.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    i = end < 0 ? text.Length : end + 1;
+                    continue;
+                }
+                sb.Append(c);
+            }
+            string cleaned = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @",(\s*[}\]])", "$1");
+            return Parse(cleaned);
+        }
+
         public static Dictionary<string, object> ParseObject(string text)
         {
             var result = Parse(text) as Dictionary<string, object>;

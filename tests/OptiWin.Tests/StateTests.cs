@@ -114,39 +114,12 @@ namespace OptiWin.Tests
             AppState state = NewState(out p, out e);
             Same(18, state.RecommendedEverywhere().Count, "recommended settings on Windows 11");
             Check(state.RecommendedEverywhere().All(t => !Catalog.Module(t.Module).OptIn), "none from the 'your choice' sections");
-            Same(24, state.Improvements().Count, "the one-click list adds the clean look to them");
-            Check(Catalog.CleanLook.All(id => state.Improvements().Any(t => t.Id == id)), "every part of the clean look is in it");
+            Same(18, state.Improvements().Count, "with no app starting with Windows, the one-click list is the recommended settings");
 
             p.BuildNumber = 19045; // Windows 10
             state.Load();
             Check(state.RecommendedEverywhere().Count < 18, "settings that need Windows 11 are not counted on Windows 10");
             Check(state.RecommendedEverywhere().All(t => !state.IsNA(t)), "and none of the counted ones is irrelevant");
-        }
-    }
-}
-
-namespace OptiWin.Tests
-{
-    internal static partial class Tests
-    {
-        private static void TestTheCleanLookIsMadeOfSafeVisibleSettings()
-        {
-            foreach (string id in Catalog.CleanLook)
-            {
-                TweakDef t = T(id);
-                Check(t.Kind == TweakKind.Registry || t.Kind == TweakKind.Custom, id + " installs and removes nothing");
-                Check(t.Reversible, id + " can be undone");
-                Check(!t.Admin || t.Kind == TweakKind.Registry, id + " can go through the administrator helper if it needs to");
-                Check(!t.Advanced && t.Warning == null, id + " carries no warning");
-            }
-            Check(Catalog.CleanLook.Distinct().Count() == Catalog.CleanLook.Length, "no setting is listed twice");
-
-            MemoryPlatform p; FakeElevator elevator;
-            Operations ops = NewOperations(out p, out elevator);
-            Outcome on = ops.TurnOn(Catalog.CleanLook);
-            Check(on.Results.All(r => r.Ok), "the whole makeover turns on");
-            Same(Catalog.CleanLook.Length, on.After.Applied.Count, "and is recorded in History");
-            Check(ops.Undo(Catalog.CleanLook).Results.All(r => r.Ok) && ops.ReadAll(true).Applied.Count == 0, "and goes back in one step");
         }
     }
 }

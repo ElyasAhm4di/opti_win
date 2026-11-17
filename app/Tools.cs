@@ -33,7 +33,9 @@ namespace OptiWin
                 var platform = new WindowsPlatform { StateDirectory = Path.Combine(Path.GetTempPath(), "OptiWinSelfTest-" + Guid.NewGuid().ToString("N")) };
                 Catalog catalog = Catalog.LoadEmbedded(Assembly.GetExecutingAssembly());
                 var engine = new Engine(platform, catalog);
+                Handlers.WallpaperRenderer = Wallpapers.RenderToFile;
                 log.AppendLine("Windows build " + platform.Build + ", administrator: " + platform.IsAdmin);
+                log.AppendLine("Antivirus reported as on: " + string.Join(", ", platform.ActiveAntivirus()));
                 log.AppendLine();
 
                 foreach (TweakDef t in catalog.Tweaks)
@@ -43,7 +45,7 @@ namespace OptiWin
                     if (status.State == TweakState.NotApplicable) { skipped++; log.AppendLine("skip  " + t.Id + " (" + status.Reason + ")"); continue; }
                     if (t.Admin && !platform.IsAdmin) { skipped++; log.AppendLine("skip  " + t.Id + " (needs administrator)"); continue; }
 
-                    if (t.Kind == TweakKind.Registry || t.Handler == "powershell-profile" || t.Handler == "git-long-paths" || t.Handler == "desktop-icons")
+                    if (t.Kind == TweakKind.Registry || RoundTrip.Contains(t.Handler))
                     {
                         string before = Fingerprint(platform, t);
                         ChangeResult applied = engine.Apply(new[] { t })[0];
@@ -104,6 +106,82 @@ namespace OptiWin
                     fail("elevated helper: apply exit " + applied2.ExitCode + ", on=" + helperOn + ", undo exit " + undone2.ExitCode);
                 else { passed++; log.AppendLine("ok    elevated helper applies and undoes in a second process"); }
 
+                // Startup apps: a temporary entry of each kind is found, turned off the way Task
+                // Manager does it, and put back, leaving the registry as it was.
+                const string run = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+                const string testName = "OptiWinSelfTest";
+                string family = Startup.StoreTasks + @"\OptiWin.SelfTest_0000000000000";
+                string taskKey = family + @"\SelfTestTask";
+                string notepad = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+                platform.RegSet(run, testName, RegKind.String, "\"" + notepad + "\" /selftest");
+                platform.RegSet(taskKey, "State", RegKind.DWord, 2);
+                try
+                {
+                    Catalog withStartup = Catalog.LoadEmbedded(Assembly.GetExecutingAssembly());
+                    Startup.AddTo(withStartup, platform);
+                    var startupEngine = new Engine(platform, withStartup);
+                    List<TweakDef> found = withStartup.Module(Startup.ModuleKey).Tweaks.Where(t => t.Inverted).ToList();
+                    foreach (TweakDef t in found)
+                        log.AppendLine("info  starts with Windows: " + t.Title + " (" + t.Section + ", " + (t.Handler == "startup-task" ? "Store app" : t.Data["approvedPath"].Split('\\').Last()) + ")");
+
+                    TweakDef entry = found.FirstOrDefault(t => t.Handler == "startup-entry" && t.Data["approvedName"] == testName);
+                    TweakDef task = found.FirstOrDefault(t => t.Handler == "startup-task" && t.Data["taskPath"] == taskKey);
+                    if (entry == null || task == null) fail("startup: the temporary entries were not found (entry " + (entry != null) + ", Store task " + (task != null) + ")");
+                    else
+                    {
+                        if (entry.Section != Startup.Keep) fail("startup: a program in the Windows folder should be listed under \"" + Startup.Keep + "\"");
+                        foreach (TweakDef t in new[] { entry, task })
+                        {
+                            Func<string> mark = () => t.Handler == "startup-task"
+                                ? Describe(platform.RegGet(taskKey, "State"))
+                                : Describe(platform.RegGet(t.Data["approvedPath"], t.Data["approvedName"]));
+                            string before = mark();
+                            bool startsBefore = startupEngine.GetStatus(t).State == TweakState.Off;
+                            ChangeResult applied = startupEngine.Apply(new[] { t })[0];
+                            string during = mark();
+                            bool off = startupEngine.GetStatus(t).State == TweakState.On;
+                            ChangeResult undone = startupEngine.Undo(new[] { t.Id }).FirstOrDefault();
+                            string after = mark();
+                            bool expected = t.Handler == "startup-task" ? during == "DWord:1" : during.StartsWith("Binary:03", StringComparison.Ordinal);
+                            if (!startsBefore || !applied.Ok || !off || !expected || undone == null || !undone.Ok || before != after)
+                                fail("startup " + t.Handler + ": before " + before + ", turned off " + during + " (" + applied.Error + "), after undo " + after);
+                            else { passed++; log.AppendLine("ok    startup " + t.Handler + ": \"" + t.Title + "\" turned off (" + during + ") and back (" + after + ")"); }
+                        }
+                    }
+                }
+                finally
+                {
+                    platform.RegDeleteValue(run, testName);
+                    platform.RegDeleteKey(family);
+                    foreach (string path in new[] { @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" })
+                        platform.RegDeleteValue(path, testName);
+                }
+
+                // Styles, as the interface applies them, one after the other: each puts back what the
+                // previous one changed in its place, and undoing everything restores the machine.
+                var styleOps = new Operations(engine, new WindowsElevator(platform));
+                string[] styleIds = Catalog.Styles.SelectMany(st => st.Settings.Concat(st.Off)).Distinct().ToArray();
+                Func<string> styleMark = () => string.Join("#", styleIds.Select(id => Fingerprint(platform, catalog.Find(id))));
+                string stylesBefore = styleMark();
+                foreach (StyleDef style in Catalog.Styles)
+                {
+                    Dictionary<string, AppliedRecord> applied = engine.LoadState();
+                    List<string> putBack = style.Off.Where(applied.ContainsKey).ToList();
+                    if (putBack.Count > 0) styleOps.Undo(putBack);
+                    Outcome on = styleOps.TurnOn(style.Settings);
+                    List<string> notOn = style.Settings.Where(id => engine.GetStatus(catalog.Find(id)).State == TweakState.Off).ToList();
+                    List<string> stillOn = style.Off.Where(id => engine.LoadState().ContainsKey(id)).ToList();
+                    if (!on.Results.All(r => r.Ok) || notOn.Count > 0 || stillOn.Count > 0)
+                        fail("style " + style.Key + ": " + string.Join("; ", on.Results.Where(r => !r.Ok).Select(r => r.Id + " " + r.Error)) +
+                             (notOn.Count > 0 ? " not on: " + string.Join(", ", notOn) : "") + (stillOn.Count > 0 ? " still on: " + string.Join(", ", stillOn) : ""));
+                    else { passed++; log.AppendLine("ok    style " + style.Key + ": " + style.Settings.Length + " settings on, wallpaper " + platform.GetWallpaper()); }
+                }
+                styleOps.Undo(engine.LoadState().Keys.ToList());
+                string stylesAfter = styleMark();
+                if (stylesBefore != stylesAfter || engine.LoadState().Count != 0)
+                    fail("styles: not restored.\n      before: " + stylesBefore + "\n      after:  " + stylesAfter);
+                else { passed++; log.AppendLine("ok    styles undone: the machine is as it was"); }
+
                 try { Directory.Delete(platform.StateDirectory, true); } catch (Exception) { }
             }
             catch (Exception error)
@@ -143,6 +221,19 @@ namespace OptiWin
             return result;
         }
 
+        /// <summary>Custom settings whose round trip (on, check, undo, compare) is safe on a build machine.</summary>
+        private static readonly HashSet<string> RoundTrip = new HashSet<string>
+        {
+            "powershell-profile", "git-long-paths", "desktop-icons", "wallpaper", "taskbar-autohide", "linux-terminal",
+        };
+
+        private static string Describe(RegValue v)
+        {
+            if (v == null) return "<none>";
+            var bytes = v.Value as byte[];
+            return v.Kind + ":" + (bytes != null ? BitConverter.ToString(bytes).Replace("-", "") : Convert.ToString(v.Value));
+        }
+
         private static string Fingerprint(IPlatform p, TweakDef t)
         {
             if (t.Handler == "powershell-profile")
@@ -153,6 +244,18 @@ namespace OptiWin
             }
             if (t.Handler == "git-long-paths") return p.Run("git.exe", "config --global --get core.longpaths", 15000).Output.Trim();
             if (t.Handler == "desktop-icons") return "icons visible: " + p.DesktopIconsVisible();
+            if (t.Handler == "taskbar-autohide") return "taskbar hides: " + p.TaskbarAutoHide();
+            if (t.Handler == "wallpaper")
+                return "wallpaper: " + p.GetWallpaper() + "|" + Describe(p.RegGet(@"HKCU\Control Panel\Desktop", "WallpaperStyle")) + "|" + Describe(p.RegGet(@"HKCU\Control Panel\Desktop", "TileWallpaper"));
+            if (t.Handler == "linux-terminal")
+            {
+                string fragment = Path.Combine(p.LocalAppData, "Microsoft", "Windows Terminal", "Fragments", "OptiWin", "optiwin.json");
+                string settings = Path.Combine(p.LocalAppData, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState", "settings.json");
+                string text = p.ReadFile(settings) ?? "";
+                var line = System.Text.RegularExpressions.Regex.Match(text, "\"defaultProfile\"\\s*:\\s*\"([^\"]*)\"");
+                string bashrc = p.ReadFile(Path.Combine(p.Expand("%USERPROFILE%"), ".bashrc"));
+                return "fragment: " + p.FileExists(fragment) + "|default: " + line.Groups[1].Value + "|bashrc: " + (bashrc ?? "<none>");
+            }
             return string.Join(";", t.Registry.Select(e =>
             {
                 RegValue v = p.RegGet(e.Path, e.Name);
@@ -187,6 +290,7 @@ namespace OptiWin
                     if (!app.Resources.Contains(key)) throw new InvalidOperationException("The theme does not define the colour " + key + ".");
                 var state = new AppState(Demo.Create(true)) { Inline = true };
                 state.Load();
+                state.LoadAntivirusAsync().Wait();
                 Shell shell = Mount(new Shell(state));
                 Catalog catalog = state.Catalog;
                 string tone = dark ? "dark" : "light";
@@ -199,51 +303,68 @@ namespace OptiWin
                 shell.Toggle(catalog.Find("explorer.show-extensions"), true);
                 Shot("02-explorer-" + tone);
 
+                shell.Navigate(new Route { Page = "module", Key = "Startup" });
+                Shot("03-startup-" + tone);
+
                 if (dark) continue;
 
+                shell.Navigate(new Route { Page = "module", Key = "Look" });
+                Shot("04-look");
+                shell.ApplyStyle(Catalog.Style("mac"));
+                Shot("05-style-review");
+                shell.CloseDialog();
+
                 shell.Navigate(new Route { Page = "module", Key = "Desktop" });
-                Shot("03-desktop");
+                Shot("06-desktop");
 
                 shell.Navigate(new Route { Page = "module", Key = "Search" });
                 Settle();
                 shell.Row("search.no-web").SetOpen(true, false);
-                Shot("04-search-section");
+                Shot("07-search-section");
 
                 shell.Navigate(new Route { Page = "module", Key = "Developer" });
                 Settle();
-                shell.OpenFolds();
-                Shot("05-developer");
+                shell.Row("developer.linux-terminal").SetOpen(true, false);
+                Shot("08-developer");
 
                 shell.Navigate(new Route { Page = "module", Key = "Apps" });
-                Shot("06-apps");
+                Shot("09-apps");
                 shell.Uninstall(catalog.Find("apps.clipchamp"));
-                Shot("07-confirm-uninstall");
+                Shot("10-confirm-uninstall");
                 shell.CloseDialog();
 
                 shell.Navigate(new Route());
                 shell.Review(state.Improvements().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
-                Shot("08-review");
+                Shot("11-review");
                 shell.CloseDialog();
 
                 shell.TurnOnMany(state.Improvements().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
-                Shot("09-all-on");
+                Shot("12-all-on");
+
+                shell.Navigate(new Route { Page = "module", Key = "Look" });
+                shell.ApplyStyle(Catalog.Style("linux"));
+                shell.ConfirmDialog();
+                Shot("13-linux-look-on");
 
                 shell.Navigate(new Route { Page = "history" });
-                Shot("10-history");
+                Shot("14-history");
 
                 shell.SearchFor("ads");
-                Shot("11-search");
+                Shot("15-search");
                 shell.SearchFor("zzzz");
-                Shot("12-search-empty");
+                Shot("16-search-empty");
             }
 
             if (real)
             {
                 Theme.Apply(app.Resources, false, null);
                 var platform = new WindowsPlatform();
-                var engine = new Engine(platform, Catalog.LoadEmbedded(Assembly.GetExecutingAssembly()));
+                Catalog realCatalog = Catalog.LoadEmbedded(Assembly.GetExecutingAssembly());
+                Startup.AddTo(realCatalog, platform);
+                var engine = new Engine(platform, realCatalog);
                 var state = new AppState(new Operations(engine, new WindowsElevator(platform))) { Inline = true };
                 state.Load();
+                state.LoadAntivirusAsync().Wait();
                 Shell shell = Mount(new Shell(state));
                 Shot("real-01-home");
                 int n = 2;
@@ -349,6 +470,42 @@ namespace OptiWin
                 expect(Differs(shots["v1-before"], shots["v5-restored"], 0, h - 48, w - 260, 48) < 60, "the taskbar is exactly as it was after undoing");
                 expect(Differs(shots["v1-before"], shots["v5-restored"], 0, 0, 100, 120) < 60, "the desktop icons are back after undoing");
 
+                // The styles, applied as the interface does it. Each wallpaper is compared pixel by
+                // pixel with the picture OptiWin drew, so a style that "applies" without showing fails.
+                Handlers.WallpaperRenderer = Wallpapers.RenderToFile;
+                var ops = new Operations(engine, new WindowsElevator(platform));
+                Action<StyleDef> style = st =>
+                {
+                    Dictionary<string, AppliedRecord> applied = engine.LoadState();
+                    List<string> putBack = st.Off.Where(applied.ContainsKey).ToList();
+                    if (putBack.Count > 0)
+                        foreach (ChangeResult r in ops.Undo(putBack).Results) { log.AppendLine((r.Ok ? "ok    " : "FAIL  ") + "put back " + r.Id + (r.Ok ? "" : " " + r.Error)); if (!r.Ok) failures++; }
+                    foreach (ChangeResult r in ops.TurnOn(st.Settings).Results) { log.AppendLine((r.Ok ? "ok    " : "FAIL  ") + st.Key + " " + r.Id + (r.Ok ? "" : " " + r.Error)); if (!r.Ok) failures++; }
+                    platform.RestartExplorer();
+                    System.Threading.Thread.Sleep(8000);
+                };
+                Func<string, string> drawn = design => Directory.GetFiles(Path.Combine(platform.StateDirectory, "Wallpapers"), design + "-*.png").FirstOrDefault();
+                int bottom = Math.Max(48, h / 16);
+
+                style(Catalog.Style("mac"));
+                shot("v6-mac");
+                log.AppendLine("info  taskbar window: " + TaskbarRect());
+                expect(Matches(shots["v6-mac"], drawn("dusk"), 0, 0, w, h - bottom) > 0.8, "the Mac look's dusk wallpaper fills the screen");
+                expect(Matches(shots["v6-mac"], drawn("dusk"), 0, h - bottom, w, bottom) > 0.8, "the taskbar slid away: the wallpaper shows down to the bottom edge");
+
+                style(Catalog.Style("linux"));
+                shot("v7-linux");
+                log.AppendLine("info  taskbar window: " + TaskbarRect());
+                expect(Matches(shots["v7-linux"], drawn("aurora"), 0, 0, w, h - bottom) > 0.8, "the Linux look's aurora wallpaper fills the screen");
+                expect(platform.TaskbarAutoHide() == false, "the taskbar stays put again (Windows reports auto-hide off)");
+
+                foreach (ChangeResult r in ops.Undo(engine.LoadState().Keys.ToList()).Results) { log.AppendLine((r.Ok ? "ok    " : "FAIL  ") + "undo " + r.Id + (r.Ok ? "" : " " + r.Error)); if (!r.Ok) failures++; }
+                platform.RestartExplorer();
+                System.Threading.Thread.Sleep(8000);
+                shot("v8-restored");
+                expect(Differs(shots["v1-before"], shots["v8-restored"], w / 4, h / 4, w / 2, h / 2) < 200, "the original wallpaper is back after undoing the styles");
+                expect(Differs(shots["v1-before"], shots["v8-restored"], 0, h - 48, w - 260, 48) < 60, "the taskbar is exactly as it was after undoing the styles");
+
                 int left = engine.LoadState().Count;
                 log.AppendLine(left == 0 ? "ok    everything is back as it was" : "FAIL  " + left + " settings still recorded");
                 if (left != 0) failures++;
@@ -396,6 +553,50 @@ namespace OptiWin
                     if (Math.Abs(p.R - q.R) + Math.Abs(p.G - q.G) + Math.Abs(p.B - q.B) > 45) count++;
                 }
             return count;
+        }
+
+        /// <summary>
+        /// Share of sample points of a screen rectangle that look like the same spot of a picture
+        /// set as wallpaper with "Fill" (scaled to cover the screen, centred).
+        /// </summary>
+        private static double Matches(System.Drawing.Bitmap screen, string picturePath, int x, int y, int width, int height)
+        {
+            if (picturePath == null || !File.Exists(picturePath)) return 0;
+            using (var picture = new System.Drawing.Bitmap(picturePath))
+            {
+                double scale = Math.Max(screen.Width / (double)picture.Width, screen.Height / (double)picture.Height);
+                double offsetX = (picture.Width * scale - screen.Width) / 2, offsetY = (picture.Height * scale - screen.Height) / 2;
+                int total = 0, same = 0;
+                for (int j = 0; j < 8; j++)
+                    for (int i = 0; i < 16; i++)
+                    {
+                        int sx = x + (int)((i + 0.5) * width / 16.0), sy = y + (int)((j + 0.5) * height / 8.0);
+                        if (sx < 0 || sy < 0 || sx >= screen.Width || sy >= screen.Height) continue;
+                        int px = (int)((sx + offsetX) / scale), py = (int)((sy + offsetY) / scale);
+                        if (px < 0 || py < 0 || px >= picture.Width || py >= picture.Height) continue;
+                        System.Drawing.Color a = screen.GetPixel(sx, sy), b = picture.GetPixel(px, py);
+                        total++;
+                        if (Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) <= 48) same++;
+                    }
+                return total == 0 ? 0 : same / (double)total;
+            }
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct Rect32 { public int Left, Top, Right, Bottom; }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr FindWindow(string className, string windowName);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr window, out Rect32 rect);
+
+        private static string TaskbarRect()
+        {
+            IntPtr tray = FindWindow("Shell_TrayWnd", null);
+            Rect32 r;
+            if (tray == IntPtr.Zero || !GetWindowRect(tray, out r)) return "not found";
+            return r.Left + "," + r.Top + " to " + r.Right + "," + r.Bottom;
         }
 
         private static int Brightness(System.Drawing.Bitmap a, int x, int y)

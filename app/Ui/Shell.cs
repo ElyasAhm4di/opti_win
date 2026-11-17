@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -46,6 +47,7 @@ namespace OptiWin.Ui
         private bool _syncingNav;
         private string _barDismissed = "";
         private Action _dialogCancel;
+        private Button _dialogConfirm;
 
         private sealed class NavEntry
         {
@@ -55,18 +57,27 @@ namespace OptiWin.Ui
             public Route Route;
         }
 
+        private readonly Border _railBack = new Border();
+        private readonly Border _mainBack = new Border { BorderThickness = new Thickness(1, 0, 0, 0) };
+
         public Shell(AppState state)
         {
             _s = state;
             UseLayoutRounding = true;
             SnapsToDevicePixels = true;
             TextElement_Defaults();
-            this.Paint(BackgroundProperty, "Bg");
 
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(264) });
             ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+            // The sidebar has its own tone, like the macOS one; on Windows 11 it becomes see-through
+            // (Mica) when the window allows it. The page sits on an opaque layer, so text stays crisp.
+            _railBack.Paint(Border.BackgroundProperty, "Rail");
+            Children.Add(_railBack);
             Children.Add(BuildRail());
+            _mainBack.Paint(Border.BackgroundProperty, "Bg").Paint(Border.BorderBrushProperty, "Stroke");
+            SetColumn(_mainBack, 1);
+            Children.Add(_mainBack);
 
             _main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
             _main.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -109,6 +120,23 @@ namespace OptiWin.Ui
             TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         }
 
+        /// <summary>Lets the window's backdrop (Mica) show through the sidebar, or not.</summary>
+        public void SeeThroughRail(bool on)
+        {
+            if (on)
+            {
+                _railBack.Background = Brushes.Transparent;
+                _mainBack.CornerRadius = new CornerRadius(8, 0, 0, 0);
+                _mainBack.BorderThickness = new Thickness(1, 1, 0, 0);
+            }
+            else
+            {
+                _railBack.Paint(Border.BackgroundProperty, "Rail");
+                _mainBack.CornerRadius = new CornerRadius(0);
+                _mainBack.BorderThickness = new Thickness(1, 0, 0, 0);
+            }
+        }
+
         // ---- rail ---------------------------------------------------------------------------
 
         private FrameworkElement BuildRail()
@@ -129,13 +157,13 @@ namespace OptiWin.Ui
 
             top.Children.Add(BuildSearch());
 
-            _nav.Children.Add(NavItem("home", "Home", new Route()));
+            _nav.Children.Add(NavItem("Home", "home", "Home", new Route()));
             foreach (ModuleDef m in _s.Catalog.Modules)
-                _nav.Children.Add(NavItem(Xaml.ModuleIcons[m.Key], m.Label, new Route { Page = "module", Key = m.Key }));
+                _nav.Children.Add(NavItem(m.Key, Xaml.ModuleIcons[m.Key], m.Label, new Route { Page = "module", Key = m.Key }));
             top.Children.Add(_nav);
             rail.Children.Add(top);
 
-            _navFoot.Children.Add(NavItem("history", "History", new Route { Page = "history" }));
+            _navFoot.Children.Add(NavItem("History", "history", "History", new Route { Page = "history" }));
             IPlatform p = _s.Ops.Platform;
             TextBlock version = Kit.Text("OptiWin " + typeof(Shell).Assembly.GetName().Version.ToString(3), 12, "Text2");
             version.Margin = new Thickness(12, 10, 12, 0);
@@ -177,16 +205,16 @@ namespace OptiWin.Ui
             return box;
         }
 
-        private RadioButton NavItem(string iconName, string label, Route route)
+        private RadioButton NavItem(string tileKey, string glyph, string label, Route route)
         {
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            grid.Children.Add(Kit.Icon(iconName));
+            grid.Children.Add(Kit.Tile(tileKey, glyph, 22));
             TextBlock text = Kit.Text(label);
-            text.Margin = new Thickness(12, 0, 8, 1);
+            text.Margin = new Thickness(10, 0, 8, 1);
             text.VerticalAlignment = VerticalAlignment.Center;
             text.TextWrapping = TextWrapping.NoWrap;
             SetColumn(text, 1);
@@ -216,14 +244,24 @@ namespace OptiWin.Ui
                 entry.Button.IsChecked = current;
 
                 int todo = 0;
+                string help = "";
                 if (entry.Route.Page == "module")
                 {
                     ModuleDef m = _s.Catalog.Module(entry.Route.Key);
-                    if (!m.OptIn) todo = _s.Recommended(m).Count(t => !_s.ShownOn(t));
+                    if (m.Key == Startup.ModuleKey)
+                    {
+                        todo = _s.StartupLater().Count(t => !_s.ShownOn(t));
+                        help = todo + Kit.Plural(todo, " app can start later", " apps can start later");
+                    }
+                    else if (!m.OptIn)
+                    {
+                        todo = _s.Recommended(m).Count(t => !_s.ShownOn(t));
+                        help = todo + Kit.Plural(todo, " recommended setting to turn on", " recommended settings to turn on");
+                    }
                 }
                 entry.CountPill.Visibility = todo > 0 ? Visibility.Visible : Visibility.Collapsed;
                 entry.Count.Text = todo.ToString();
-                AutomationProperties.SetHelpText(entry.Button, todo > 0 ? todo + Kit.Plural(todo, " recommended setting to turn on", " recommended settings to turn on") : "");
+                AutomationProperties.SetHelpText(entry.Button, todo > 0 ? help : "");
             }
             _syncingNav = false;
         }
@@ -381,15 +419,22 @@ namespace OptiWin.Ui
 
         public async void TurnOnMany(IList<string> ids)
         {
+            await TurnOn(ids, null);
+        }
+
+        /// <summary>Turns settings on, then says what happened, with a way back. Returns those that worked.</summary>
+        private async Task<List<string>> TurnOn(IList<string> ids, string doneMessage)
+        {
             for (int i = 0; i < ids.Count; i++) _s.Stagger[ids[i]] = i * 45;
             Outcome outcome = await _s.SetAsync(ids, true);
             _s.Stagger.Clear();
-            if (outcome == null) return;
+            if (outcome == null) return new List<string>();
             List<string> done = outcome.Results.Where(r => r.Ok).Select(r => r.Id).ToList();
             int failed = outcome.Results.Count - done.Count;
-            if (done.Count == 0) { Toast("None of the settings could be turned on.", null, null, true); return; }
-            string message = done.Count + Kit.Plural(done.Count, " setting turned on", " settings turned on") + (failed > 0 ? ", " + failed + " failed" : "");
+            if (done.Count == 0) { Toast(ids.Count == 1 ? "The change could not be made." : "None of the changes could be made.", null, null, true); return done; }
+            string message = (doneMessage ?? done.Count + Kit.Plural(done.Count, " change applied", " changes applied")) + (failed > 0 ? ", " + failed + " failed" : "");
             Toast(message, "Undo", () => UndoMany(done));
+            return done;
         }
 
         public async void UndoMany(IList<string> ids)
@@ -401,58 +446,139 @@ namespace OptiWin.Ui
             else Toast("The changes could not be undone.", null, null, true);
         }
 
-        /// <summary>Shows what is about to be turned on, so nothing changes unseen.</summary>
+        /// <summary>Shows what is about to change, so nothing changes unseen.</summary>
         public void Review(IList<string> ids)
         {
-            if (ids.Count == 0) return;
+            ReviewChanges(null, ids, new string[0]);
+        }
+
+        /// <summary>
+        /// A style is a set of settings applied together. Its review lists them; once applied,
+        /// File Explorer restarts by itself so the new look shows at once.
+        /// </summary>
+        public void ApplyStyle(StyleDef style)
+        {
+            List<string> on = style.Settings.Select(_s.Catalog.Find)
+                .Where(t => t != null && !_s.IsNA(t) && !_s.ShownOn(t) && !_s.Busy.Contains(t.Id)).Select(t => t.Id).ToList();
+            List<string> off = style.Off.Select(_s.Catalog.Find)
+                .Where(t => t != null && _s.ByOptiWin(t) && _s.ShownOn(t) && !_s.Busy.Contains(t.Id)).Select(t => t.Id).ToList();
+            if (on.Count == 0 && off.Count == 0) { Toast("The " + style.Name + " look is already on."); return; }
+            ReviewChanges(style, on, off);
+        }
+
+        /// <summary>True when every setting of a style that concerns this PC is on.</summary>
+        public bool StyleIsOn(StyleDef style)
+        {
+            List<TweakDef> settings = style.Settings.Select(_s.Catalog.Find).Where(t => t != null && !_s.IsNA(t)).ToList();
+            return settings.Count > 0 && settings.All(_s.ShownOn) &&
+                   !style.Off.Select(_s.Catalog.Find).Any(t => t != null && _s.ByOptiWin(t) && _s.ShownOn(t));
+        }
+
+        private void ReviewChanges(StyleDef style, IList<string> on, IList<string> off)
+        {
+            int total = on.Count + off.Count;
+            if (total == 0) return;
             var boxes = new List<KeyValuePair<string, CheckBox>>();
+            var offBoxes = new List<KeyValuePair<string, CheckBox>>();
             var body = new StackPanel();
-            foreach (IGrouping<string, TweakDef> group in ids.Select(id => _s.Catalog.Find(id)).GroupBy(t => t.Module))
+            foreach (IGrouping<string, TweakDef> group in on.Select(id => _s.Catalog.Find(id)).GroupBy(t => t.Module))
             {
-                TextBlock heading = Kit.Text(_s.Catalog.Module(group.Key).Label, 13, "Text2", true);
-                heading.Margin = new Thickness(8, 12, 0, 4);
-                body.Children.Add(heading);
-                foreach (TweakDef t in group)
-                {
-                    var line = new DockPanel { LastChildFill = true };
-                    if (t.Admin && !_s.IsAdmin)
-                    {
-                        FrameworkElement shield = Kit.Icon("shield");
-                        shield.Margin = new Thickness(12, 0, 0, 0);
-                        DockPanel.SetDock(shield, Dock.Right);
-                        line.Children.Add(shield);
-                    }
-                    line.Children.Add(Kit.Text(t.Title));
-                    var box = new CheckBox { Style = Kit.Style("Check"), IsChecked = true, Content = line };
-                    AutomationProperties.SetName(box, t.Title);
-                    boxes.Add(new KeyValuePair<string, CheckBox>(t.Id, box));
-                    body.Children.Add(box);
-                }
+                ModuleDef m = _s.Catalog.Module(group.Key);
+                body.Children.Add(ReviewHeading(m.Key, Xaml.ModuleIcons[m.Key], m.Key == Startup.ModuleKey ? "Stop starting with Windows" : m.Label));
+                foreach (TweakDef t in group) body.Children.Add(ReviewBox(t, boxes));
+            }
+            if (off.Count > 0)
+            {
+                body.Children.Add(ReviewHeading("History", "history", "Put back as before"));
+                foreach (string id in off) body.Children.Add(ReviewBox(_s.Catalog.Find(id), offBoxes));
             }
 
-            int admin = ids.Count(id => _s.Catalog.Find(id).Admin && !_s.IsAdmin);
+            int admin = on.Concat(off).Count(id => _s.Catalog.Find(id).Admin && !_s.IsAdmin);
             string text = "Untick anything you would rather keep as it is.";
             if (admin > 0)
                 text += " Windows will ask for administrator permission for " + admin +
-                        Kit.Plural(admin, " setting, marked with a shield.", " settings, marked with a shield.");
+                        Kit.Plural(admin, " change, marked with a shield.", " changes, marked with a shield.");
+            bool explorer = on.Concat(off).Any(id => _s.Catalog.Find(id).Restart == RestartKind.Explorer);
+            if (style != null && explorer) text += " The taskbar then restarts for a second to show the new look; your windows stay open.";
 
-            Func<List<string>> chosen = () => boxes.Where(b => b.Value.IsChecked == true).Select(b => b.Key).ToList();
-            Button confirm = Dialog("Turn on " + ids.Count + Kit.Plural(ids.Count, " setting", " settings"), text, body,
-                "Turn on (" + ids.Count + ")", "Cancel", false, () => TurnOnMany(chosen()));
+            Func<List<KeyValuePair<string, CheckBox>>, List<string>> chosen = list => list.Where(b => b.Value.IsChecked == true).Select(b => b.Key).ToList();
+            string title = style != null ? "Apply the " + style.Name + " look" : "Apply " + total + Kit.Plural(total, " change", " changes");
+            Button confirm = Dialog(title, text, body, "Apply (" + total + ")", "Cancel", false,
+                () => ApplyReviewed(chosen(boxes), chosen(offBoxes), style));
             RoutedEventHandler recount = (s, e) =>
             {
-                int n = chosen().Count;
-                confirm.Content = "Turn on (" + n + ")";
+                int n = chosen(boxes).Count + chosen(offBoxes).Count;
+                confirm.Content = "Apply (" + n + ")";
                 confirm.IsEnabled = n > 0;
             };
-            foreach (var pair in boxes) { pair.Value.Checked += recount; pair.Value.Unchecked += recount; }
+            foreach (var pair in boxes.Concat(offBoxes)) { pair.Value.Checked += recount; pair.Value.Unchecked += recount; }
+        }
+
+        private static FrameworkElement ReviewHeading(string tileKey, string glyph, string label)
+        {
+            var heading = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 14, 0, 4) };
+            heading.Children.Add(Kit.Tile(tileKey, glyph, 18));
+            TextBlock text = Kit.Text(label, 13, "Text2", true);
+            text.Margin = new Thickness(8, 0, 0, 1);
+            text.VerticalAlignment = VerticalAlignment.Center;
+            heading.Children.Add(text);
+            return heading;
+        }
+
+        private CheckBox ReviewBox(TweakDef t, List<KeyValuePair<string, CheckBox>> into)
+        {
+            var line = new DockPanel { LastChildFill = true };
+            if (t.Admin && !_s.IsAdmin)
+            {
+                FrameworkElement shield = Kit.Icon("shield");
+                shield.Margin = new Thickness(12, 0, 0, 0);
+                DockPanel.SetDock(shield, Dock.Right);
+                line.Children.Add(shield);
+            }
+            FrameworkElement picture = Picture(t, 20);
+            if (picture != null)
+            {
+                picture.Margin = new Thickness(0, 0, 10, 0);
+                DockPanel.SetDock(picture, Dock.Left);
+                line.Children.Add(picture);
+            }
+            TextBlock title = Kit.Text(t.Title);
+            title.VerticalAlignment = VerticalAlignment.Center;
+            line.Children.Add(title);
+            var box = new CheckBox { Style = Kit.Style("Check"), IsChecked = true, Content = line };
+            AutomationProperties.SetName(box, t.Title);
+            into.Add(new KeyValuePair<string, CheckBox>(t.Id, box));
+            return box;
+        }
+
+        /// <summary>What a setting looks like at a glance: an app's own icon, or a wallpaper. Null for the others.</summary>
+        internal static FrameworkElement Picture(TweakDef t, double height)
+        {
+            if (t.IconPath != null) return Kit.ProgramIcon(t.IconPath, t.Title, height);
+            if (t.Handler == "startup-task") return Kit.LetterTile(t.Title, height);
+            string design;
+            if (t.Handler == "wallpaper" && t.Data.TryGetValue("design", out design))
+                return Kit.Picture(Wallpapers.Thumbnail(design), Math.Round(height * 16 / 9), height, Math.Max(3, height / 6));
+            return null;
+        }
+
+        private async void ApplyReviewed(List<string> on, List<string> off, StyleDef style)
+        {
+            if (off.Count > 0)
+            {
+                Outcome undone = await _s.SetAsync(off, false);
+                int n = undone == null ? 0 : undone.Results.Count(r => r.Ok);
+                if (on.Count == 0 && undone != null) Toast(n + Kit.Plural(n, " change undone", " changes undone"));
+            }
+            if (on.Count > 0) await TurnOn(on, style == null ? null : "The " + style.Name + " look is on");
+            if (style != null && _s.PendingExplorer > 0) await _s.RestartExplorerAsync();
         }
 
         // ---- restart bar --------------------------------------------------------------------
 
         private void UpdateBar()
         {
-            string key = _s.PendingExplorer + "|" + _s.PendingSignIn + "|" + _s.PendingReboot;
+            string key = _s.PendingExplorer + "|" + _s.PendingSignIn + "|" + _s.PendingReboot + "|" + _s.PendingTerminal;
             if ((string)_bar.Tag == key) return;
             _bar.Tag = key;
 
@@ -472,16 +598,16 @@ namespace OptiWin.Ui
                 row.Children.Add(BarText("Restart File Explorer to see " + _s.PendingExplorer + Kit.Plural(_s.PendingExplorer, " change", " changes") +
                     ". The taskbar disappears for a second; your windows stay open."));
             }
-            else if ((_s.PendingSignIn || _s.PendingReboot) && _barDismissed != key)
+            else if ((_s.PendingSignIn || _s.PendingReboot || _s.PendingTerminal) && _barDismissed != key)
             {
                 Button ok = Kit.Button("Got it", "Btn", () => { _barDismissed = key; _bar.Tag = null; UpdateBar(); });
                 ok.Margin = new Thickness(16, 0, 0, 0);
                 ok.VerticalAlignment = VerticalAlignment.Center;
                 DockPanel.SetDock(ok, Dock.Right);
                 row.Children.Add(ok);
-                row.Children.Add(BarText(_s.PendingReboot
-                    ? "Some changes will appear after you restart the PC."
-                    : "Some changes will appear the next time you sign in."));
+                row.Children.Add(BarText(_s.PendingReboot ? "Some changes will appear after you restart the PC."
+                    : _s.PendingSignIn ? "Some changes will appear the next time you sign in."
+                    : "Close Windows Terminal and open it again to see its new look."));
             }
             _bar.Child = row.Children.Count > 0 ? row : null;
             _bar.Visibility = row.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -614,6 +740,7 @@ namespace OptiWin.Ui
             _dialogHost.Children.Add(card);
             _dialogHost.Visibility = Visibility.Visible;
             _dialogCancel = close;
+            _dialogConfirm = ok;
             KeyboardNavigation.SetTabNavigation(_main, KeyboardNavigationMode.None);
             HideToast();
             // A destructive dialog starts on Cancel; the others on their first control.
@@ -630,6 +757,13 @@ namespace OptiWin.Ui
         public void CloseDialog()
         {
             if (_dialogCancel != null) _dialogCancel();
+        }
+
+        /// <summary>Presses the dialog's main button, as a click would (used to render screenshots).</summary>
+        public void ConfirmDialog()
+        {
+            if (_dialogCancel != null && _dialogConfirm != null && _dialogConfirm.IsEnabled)
+                _dialogConfirm.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         }
 
         /// <summary>The row of a setting on the current page, or null.</summary>

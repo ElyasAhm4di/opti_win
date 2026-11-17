@@ -11,6 +11,7 @@ namespace OptiWin.Ui
     internal sealed class MainWindow : Window
     {
         private readonly AppState _state;
+        private readonly Shell _shell;
         private DateTime _lastRefresh = DateTime.MinValue;
 
         public MainWindow(AppState state, string title)
@@ -28,9 +29,10 @@ namespace OptiWin.Ui
             Closing += (s, e) => SavePlacement();
             UseLayoutRounding = true;
             SetResourceReference(BackgroundProperty, "Bg");
-            Content = new Shell(state);
+            _shell = new Shell(state);
+            Content = _shell;
 
-            SourceInitialized += (s, e) => ApplyTitleBar();
+            SourceInitialized += (s, e) => { ApplyTitleBar(); ApplyBackdrop(); };
             Activated += OnActivated;
             SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
             Closed += (s, e) => SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
@@ -54,7 +56,50 @@ namespace OptiWin.Ui
                 Theme.Apply(Application.Current.Resources, Theme.SystemIsDark(windows), Theme.SystemAccent(windows), SystemParameters.HighContrast);
                 Kit.Motion = SystemParameters.ClientAreaAnimation;
                 ApplyTitleBar();
+                ApplyBackdrop();
             }));
+        }
+
+        /// <summary>
+        /// Windows 11 (22H2 and later): the window gets the Mica material, which picks up the
+        /// colours of the wallpaper; the sidebar lets it show through, as in the Settings app.
+        /// Anywhere else, or if Windows refuses, everything stays opaque.
+        /// </summary>
+        private void ApplyBackdrop()
+        {
+            bool mica = false;
+            IntPtr handle = IntPtr.Zero;
+            try
+            {
+                handle = new WindowInteropHelper(this).Handle;
+                if (handle != IntPtr.Zero && !SystemParameters.HighContrast && new OptiWin.Core.WindowsPlatform().Build >= 22621)
+                {
+                    var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                    int backdrop = 2; // DWMSBT_MAINWINDOW: Mica
+                    if (DwmExtendFrameIntoClientArea(handle, ref margins) == 0)
+                    {
+                        mica = DwmSetWindowAttribute(handle, 38 /* DWMWA_SYSTEMBACKDROP_TYPE */, ref backdrop, sizeof(int)) == 0;
+                        if (!mica)
+                        {
+                            var none = new Margins();
+                            DwmExtendFrameIntoClientArea(handle, ref none);
+                        }
+                    }
+                }
+            }
+            catch (Exception) { mica = false; }
+
+            try
+            {
+                HwndSource source = handle == IntPtr.Zero ? null : HwndSource.FromHwnd(handle);
+                if (mica && source != null && source.CompositionTarget != null)
+                    source.CompositionTarget.BackgroundColor = Colors.Transparent;
+            }
+            catch (Exception) { }
+
+            if (mica) Background = Brushes.Transparent;
+            else SetResourceReference(BackgroundProperty, "Bg");
+            _shell.SeeThroughRail(mica);
         }
 
         private void ApplyTitleBar()
@@ -127,5 +172,14 @@ namespace OptiWin.Ui
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct Margins
+        {
+            public int Left, Right, Top, Bottom;
+        }
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
     }
 }

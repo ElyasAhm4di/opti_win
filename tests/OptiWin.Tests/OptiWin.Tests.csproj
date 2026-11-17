@@ -14,6 +14,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="System.Management" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="..\..\app\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
     <!-- Two interface files have no dependency on WPF, so they are tested here too. -->
     <Compile Include="..\..\app\Ui\Xaml.cs" Link="Ui\Xaml.cs" />

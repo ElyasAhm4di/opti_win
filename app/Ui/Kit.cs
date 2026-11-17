@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Interop;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using OptiWin.Core;
 
@@ -18,18 +22,20 @@ namespace OptiWin.Ui
     internal static class Theme
     {
         public static bool Dark { get; private set; }
+        public static bool HighContrast { get; private set; }
 
         private static readonly Color DefaultLightAccent = Color.FromRgb(0x00, 0x5F, 0xB8);
         private static readonly Color DefaultDarkAccent = Color.FromRgb(0x60, 0xCD, 0xFF);
 
         public static void Apply(ResourceDictionary target, bool dark, Color? systemAccent, bool highContrast = false)
         {
+            HighContrast = highContrast;
             if (highContrast)
             {
                 // The person chose their own colours in Windows: use exactly those.
                 Color window = SystemColors.WindowColor, text = SystemColors.WindowTextColor, pick = SystemColors.HighlightColor;
                 Dark = Contrast(window, Colors.White) > Contrast(window, Colors.Black);
-                foreach (string key in new[] { "Bg", "Layer", "Layer2" }) Set(target, key, window);
+                foreach (string key in new[] { "Bg", "Layer", "Layer2", "Rail" }) Set(target, key, window);
                 foreach (string key in new[] { "Stroke", "StrokeControl", "Text", "Text2", "Ok", "Warn", "Bad" }) Set(target, key, text);
                 Set(target, "Text3", SystemColors.GrayTextColor);
                 Set(target, "Hover", Color.FromArgb(64, pick.R, pick.G, pick.B));
@@ -43,6 +49,7 @@ namespace OptiWin.Ui
             Color accent = Readable(systemAccent ?? (dark ? DefaultDarkAccent : DefaultLightAccent), dark);
 
             Set(target, "Bg", dark ? "#202020" : "#F3F3F3");
+            Set(target, "Rail", dark ? "#1A1A1A" : "#E9E9EB");
             Set(target, "Layer", dark ? "#2B2B2B" : "#FBFBFB");
             Set(target, "Layer2", dark ? "#262626" : "#F5F5F5");
             Set(target, "Hover", dark ? "#0FFFFFFF" : "#0C000000");
@@ -226,6 +233,144 @@ namespace OptiWin.Ui
         }
 
         public static string Plural(int n, string one, string many) { return n == 1 ? one : many; }
+
+        /// <summary>"A", "A and B", "A, B and C".</summary>
+        public static string List(IList<string> items)
+        {
+            if (items.Count == 0) return "";
+            if (items.Count == 1) return items[0];
+            return string.Join(", ", items.Take(items.Count - 1)) + " and " + items[items.Count - 1];
+        }
+
+        // ---- coloured tiles, as in the macOS System Settings sidebar -------------------------
+
+        private static readonly Dictionary<string, string> TileColours = new Dictionary<string, string>
+        {
+            { "Home", "#636366" }, { "Explorer", "#3B82F6" }, { "Desktop", "#5E5CE6" }, { "Look", "#FF9F0A" },
+            { "Search", "#32ADE6" }, { "Quiet", "#FF375F" }, { "Startup", "#30D158" }, { "Developer", "#3A3A3C" },
+            { "Apps", "#BF5AF2" }, { "History", "#8E8E93" },
+        };
+
+        /// <summary>A small coloured square with a white symbol: the icon of a section.</summary>
+        public static FrameworkElement Tile(string key, string glyph, double size)
+        {
+            string hex;
+            Color baseColour = (Color)ColorConverter.ConvertFromString(TileColours.TryGetValue(key, out hex) ? hex : "#8E8E93");
+            var path = new Path
+            {
+                Data = Geometry.Parse(Xaml.Icons[glyph]),
+                StrokeThickness = 1.45,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                StrokeLineJoin = PenLineJoin.Round,
+            };
+            var canvas = new Canvas { Width = 16, Height = 16 };
+            canvas.Children.Add(path);
+            var symbol = new Viewbox { Width = size * 0.62, Height = size * 0.62, Child = canvas };
+
+            var tile = new Border
+            {
+                Width = size,
+                Height = size,
+                CornerRadius = new CornerRadius(size * 0.24),
+                Child = symbol,
+                VerticalAlignment = VerticalAlignment.Center,
+                SnapsToDevicePixels = true,
+            };
+            if (Theme.HighContrast)
+            {
+                // Windows high contrast: the person's own colours, no decoration.
+                path.SetResourceReference(Shape.StrokeProperty, "Text");
+                tile.BorderThickness = new Thickness(1);
+                tile.SetResourceReference(Border.BorderBrushProperty, "Text");
+                return tile;
+            }
+            path.Stroke = Brushes.White;
+            var fill = new LinearGradientBrush(Lighter(baseColour, 0.16), baseColour, 90);
+            fill.Freeze();
+            tile.Background = fill;
+            return tile;
+        }
+
+        private static Color Lighter(Color c, double t)
+        {
+            return Color.FromRgb((byte)(c.R + (255 - c.R) * t), (byte)(c.G + (255 - c.G) * t), (byte)(c.B + (255 - c.B) * t));
+        }
+
+        /// <summary>A picture with rounded corners, filling its box.</summary>
+        public static FrameworkElement Picture(ImageSource source, double width, double height, double radius)
+        {
+            var brush = new ImageBrush(source) { Stretch = Stretch.UniformToFill };
+            brush.Freeze();
+            var picture = new Border { Width = width, Height = height, CornerRadius = new CornerRadius(radius), Background = brush, VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
+            return picture;
+        }
+
+        /// <summary>A rounded square with a letter, for apps whose icon cannot be read.</summary>
+        public static FrameworkElement LetterTile(string name, double size)
+        {
+            string[] palette = { "#3B82F6", "#5E5CE6", "#FF9F0A", "#32ADE6", "#FF375F", "#30D158", "#BF5AF2", "#FF6B3D" };
+            int index = 0;
+            foreach (char c in name ?? "") index = (index * 31 + c) & 0x7FFFFFFF;
+            var colour = (Color)ColorConverter.ConvertFromString(palette[index % palette.Length]);
+            string letter = string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
+            var text = new TextBlock
+            {
+                Text = letter,
+                FontSize = size * 0.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            var tile = new Border { Width = size, Height = size, CornerRadius = new CornerRadius(size * 0.24), Child = text, VerticalAlignment = VerticalAlignment.Center };
+            var fill = new LinearGradientBrush(Lighter(colour, 0.16), colour, 90);
+            fill.Freeze();
+            tile.Background = fill;
+            return tile;
+        }
+
+        [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+        private static extern int SHDefExtractIcon(string iconFile, int index, uint flags, out IntPtr large, out IntPtr small, uint size);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyIcon(IntPtr icon);
+
+        private static readonly Dictionary<string, ImageSource> ProgramIcons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>The icon of a program, drawn sharp at the requested size, or a letter tile.</summary>
+        public static FrameworkElement ProgramIcon(string program, string name, double size)
+        {
+            ImageSource source = null;
+            if (!string.IsNullOrEmpty(program) && !ProgramIcons.TryGetValue(program, out source))
+            {
+                try
+                {
+                    IntPtr large, small;
+                    if (System.IO.File.Exists(program) && SHDefExtractIcon(program, 0, 0, out large, out small, (uint)(64 | (16 << 16))) == 0 && large != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            var bitmap = Imaging.CreateBitmapSourceFromHIcon(large, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+                            bitmap.Freeze();
+                            source = bitmap;
+                        }
+                        finally
+                        {
+                            DestroyIcon(large);
+                            if (small != IntPtr.Zero) DestroyIcon(small);
+                        }
+                    }
+                }
+                catch (Exception) { source = null; }
+                ProgramIcons[program] = source;
+            }
+            if (source == null) return LetterTile(name, size);
+            var image = new Image { Source = source, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+            RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+            return image;
+        }
 
         /// <summary>"today at 14:02", "yesterday at 09:15", "on 12 November at 14:02".</summary>
         public static string When(DateTime at, DateTime now)

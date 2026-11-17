@@ -7,7 +7,7 @@ namespace OptiWin.Core
 {
     public enum TweakKind { Registry, Custom, Winget, Appx }
 
-    public enum RestartKind { None, Explorer, SignIn, Reboot }
+    public enum RestartKind { None, Explorer, SignIn, Reboot, Terminal }
 
     public sealed class RegistryEntry
     {
@@ -43,6 +43,14 @@ namespace OptiWin.Core
         public string PackageName;
         /// <summary>Extra words people might search for.</summary>
         public string Keywords = "";
+        /// <summary>Settings of the same group exclude each other (one wallpaper, one taskbar alignment).</summary>
+        public string Group;
+        /// <summary>For handlers: what this particular setting works on.</summary>
+        public Dictionary<string, string> Data = new Dictionary<string, string>(StringComparer.Ordinal);
+        /// <summary>The switch shows the opposite of the setting (startup apps: on means "starts with Windows").</summary>
+        public bool Inverted;
+        /// <summary>A program whose icon stands for this setting.</summary>
+        public string IconPath;
 
         /// <summary>What the setting does, in concrete terms, for the detail panel.</summary>
         public List<string> TechLines()
@@ -81,20 +89,68 @@ namespace OptiWin.Core
         public List<TweakDef> Tweaks = new List<TweakDef>();
     }
 
+    public sealed class StyleDef
+    {
+        public string Key;
+        public string Name;
+        public string Description;
+        public string Wallpaper;
+        public string[] Settings = new string[0];
+        public string[] Off = new string[0];
+    }
+
     public sealed class Catalog
     {
         /// <summary>The sections of the app, in display order. Each has a data/&lt;Key&gt;.json file.</summary>
-        public static readonly string[] ModuleKeys = { "Explorer", "Desktop", "Look", "Search", "Quiet", "Developer", "Apps" };
+        public static readonly string[] ModuleKeys = { "Explorer", "Desktop", "Look", "Search", "Quiet", "Startup", "Developer", "Apps" };
 
         /// <summary>
-        /// The one-click makeover: what you see every day, cleaned up. A review lists these before
-        /// anything changes, so each can be ticked off.
+        /// Looks you choose in one click. Each lists its settings; a review shows them before
+        /// anything changes. "Off" are settings this style puts back as they were, when OptiWin
+        /// had turned them on for another style.
         /// </summary>
-        public static readonly string[] CleanLook =
+        public static readonly StyleDef[] Styles =
         {
-            "desktop.taskbar-left", "desktop.widgets", "desktop.copilot-button", "desktop.task-view-button",
-            "desktop.search-icon", "look.clean-desktop",
+            new StyleDef
+            {
+                Key = "mac", Name = "Mac", Wallpaper = "dusk",
+                Description = "A centred dock that hides itself, an empty desktop and a soft dusk wallpaper.",
+                Settings = new[] { "look.taskbar-center", "look.taskbar-autohide", "desktop.search-icon", "desktop.task-view-button",
+                                   "desktop.widgets", "desktop.copilot-button", "look.clean-desktop", "look.wallpaper-dusk" },
+            },
+            new StyleDef
+            {
+                Key = "linux", Name = "Linux", Wallpaper = "aurora",
+                Description = "Dark mode, everything on the left, an empty desktop and northern lights.",
+                Settings = new[] { "desktop.taskbar-left", "desktop.search-icon", "desktop.task-view-button", "desktop.widgets",
+                                   "desktop.copilot-button", "look.dark-mode", "look.clean-desktop", "look.wallpaper-aurora" },
+                Off = new[] { "look.taskbar-autohide" },
+            },
+            new StyleDef
+            {
+                Key = "clean", Name = "Clean Windows", Wallpaper = "pastel",
+                Description = "Windows as you know it, without widgets, Copilot or the search box, on a pastel wallpaper.",
+                Settings = new[] { "desktop.search-icon", "desktop.task-view-button", "desktop.widgets", "desktop.copilot-button", "look.wallpaper-pastel" },
+                Off = new[] { "look.taskbar-autohide" },
+            },
         };
+
+        public static StyleDef Style(string key)
+        {
+            foreach (StyleDef style in Styles) if (style.Key == key) return style;
+            return null;
+        }
+
+        /// <summary>Adds a setting found on this PC (a startup app) to its section, after the ones read from data.</summary>
+        public void Add(TweakDef t)
+        {
+            if (_byId.ContainsKey(t.Id)) return;
+            ModuleDef module = Module(t.Module);
+            if (module == null) throw new InvalidOperationException("Unknown section " + t.Module + ".");
+            _byId[t.Id] = t;
+            module.Tweaks.Add(t);
+            Tweaks.Add(t);
+        }
 
         public readonly List<ModuleDef> Modules = new List<ModuleDef>();
         public readonly List<TweakDef> Tweaks = new List<TweakDef>();
@@ -177,7 +233,11 @@ namespace OptiWin.Core
                 PackageId = Json.Str(o, "packageId"),
                 PackageName = Json.Str(o, "packageName"),
                 Keywords = Json.Str(o, "keywords", ""),
+                Group = Json.Str(o, "group"),
             };
+            Dictionary<string, object> data = Json.Obj(o, "data");
+            if (data != null)
+                foreach (var pair in data) t.Data[pair.Key] = Convert.ToString(pair.Value, System.Globalization.CultureInfo.InvariantCulture);
 
             string kind = Json.Str(o, "kind", "Registry");
             if (!Enum.TryParse(kind, out t.Kind)) throw new FormatException(id + ": unknown kind \"" + kind + "\".");

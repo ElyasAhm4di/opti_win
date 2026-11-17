@@ -49,6 +49,75 @@
       "kind": "Custom",
       "handler": "desktop-icons",
       "detail": "Uses the same command as right-click on the desktop > View > Show desktop icons, so it applies at once and Windows remembers it the usual way."
+    },
+    {
+      "id": "look.taskbar-center",
+      "section": "Taskbar and desktop",
+      "title": "Taskbar icons in the centre",
+      "why": "The Windows 11 layout, and the closest to a Mac dock.",
+      "keywords": "dock mac middle align",
+      "minBuild": 22000,
+      "group": "taskbar-align",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "look.taskbar-autohide",
+      "section": "Taskbar and desktop",
+      "title": "Hide the taskbar until you need it",
+      "why": "Like the Mac dock: it slides away and comes back when you move the pointer to the bottom of the screen.",
+      "keywords": "dock mac auto hide taskbar fullscreen space",
+      "kind": "Custom",
+      "handler": "taskbar-autohide",
+      "detail": "Uses the same option as Settings > Personalization > Taskbar > Automatically hide the taskbar."
+    },
+    {
+      "id": "look.wallpaper-dusk",
+      "section": "Wallpapers",
+      "title": "Dusk wallpaper",
+      "why": "A soft evening sky in the spirit of macOS, drawn by OptiWin at your screen's resolution.",
+      "keywords": "background mac purple orange",
+      "kind": "Custom",
+      "handler": "wallpaper",
+      "group": "wallpaper",
+      "data": {
+        "design": "dusk"
+      },
+      "detail": "Draws an original picture at your screen's resolution, saves it in %LOCALAPPDATA%\\OptiWin\\Wallpapers and sets it as your desktop background. Undo puts back your previous picture. If you used a slideshow or Windows Spotlight, choose it again in Settings after undoing."
+    },
+    {
+      "id": "look.wallpaper-aurora",
+      "section": "Wallpapers",
+      "title": "Aurora wallpaper",
+      "why": "Northern lights over dark mountains, in the spirit of popular Linux desktops.",
+      "keywords": "background linux nord green dark",
+      "kind": "Custom",
+      "handler": "wallpaper",
+      "group": "wallpaper",
+      "data": {
+        "design": "aurora"
+      },
+      "detail": "Draws an original picture at your screen's resolution, saves it in %LOCALAPPDATA%\\OptiWin\\Wallpapers and sets it as your desktop background. Undo puts back your previous picture. If you used a slideshow or Windows Spotlight, choose it again in Settings after undoing."
+    },
+    {
+      "id": "look.wallpaper-pastel",
+      "section": "Wallpapers",
+      "title": "Pastel wallpaper",
+      "why": "Soft pastel light on a deep background.",
+      "keywords": "background pink blue soft",
+      "kind": "Custom",
+      "handler": "wallpaper",
+      "group": "wallpaper",
+      "data": {
+        "design": "pastel"
+      },
+      "detail": "Draws an original picture at your screen's resolution, saves it in %LOCALAPPDATA%\\OptiWin\\Wallpapers and sets it as your desktop background. Undo puts back your previous picture. If you used a slideshow or Windows Spotlight, choose it again in Settings after undoing."
     }
   ]
 }

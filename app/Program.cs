@@ -58,12 +58,15 @@ namespace OptiWin
                         "OptiWin", MessageBoxButton.OK, MessageBoxImage.Warning);
                 };
 
+                Handlers.WallpaperRenderer = Wallpapers.RenderToFile;
                 Operations ops;
                 if (demo) ops = Demo.Create(false);
                 else
                 {
                     var platform = new WindowsPlatform();
-                    ops = new Operations(new Engine(platform, Catalog.LoadEmbedded(Assembly.GetExecutingAssembly())), new WindowsElevator(platform));
+                    Catalog catalog = Catalog.LoadEmbedded(Assembly.GetExecutingAssembly());
+                    Startup.AddTo(catalog, platform);
+                    ops = new Operations(new Engine(platform, catalog), new WindowsElevator(platform));
                 }
 
                 Kit.InstallStyles(app.Resources);
@@ -74,6 +77,8 @@ namespace OptiWin
                 var state = new AppState(ops);
                 state.Load();
                 var window = new MainWindow(state, demo ? "OptiWin (demo: nothing is changed on this PC)" : "OptiWin");
+                // Asking Windows about antivirus programs takes a moment: done once the window is up.
+                window.ContentRendered += async (s, e) => { try { await state.LoadAntivirusAsync(); } catch (Exception) { } };
                 return app.Run(window);
             }
         }

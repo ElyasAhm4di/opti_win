@@ -54,7 +54,7 @@ namespace OptiWin.Ui
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(40) });
 
-            _flash = new Border { Opacity = 0, IsHitTestVisible = false, CornerRadius = new CornerRadius(first ? 7 : 0, first ? 7 : 0, 0, 0) }.Paint(Border.BackgroundProperty, "AccentSoft");
+            _flash = new Border { Opacity = 0, IsHitTestVisible = false, CornerRadius = new CornerRadius(first ? 9 : 0, first ? 9 : 0, 0, 0) }.Paint(Border.BackgroundProperty, "AccentSoft");
             SetColumnSpan(_flash, 3);
             line.Children.Add(_flash);
 
@@ -83,7 +83,21 @@ namespace OptiWin.Ui
             text.Children.Add(titleLine);
             text.Children.Add(why);
 
-            _main = new Button { Style = Kit.Style("Plain"), Content = text, MinHeight = 64 };
+            // Apps show their own icon, wallpapers a small picture of themselves.
+            object content = text;
+            FrameworkElement picture = Shell.Picture(tweak, tweak.IconPath != null ? 28 : 36);
+            if (picture != null)
+            {
+                var withPicture = new DockPanel { LastChildFill = true };
+                picture.Margin = new Thickness(16, 0, 0, 0);
+                DockPanel.SetDock(picture, Dock.Left);
+                withPicture.Children.Add(picture);
+                text.Margin = new Thickness(12, 12, 8, 12);
+                withPicture.Children.Add(text);
+                content = withPicture;
+            }
+
+            _main = new Button { Style = Kit.Style("Plain"), Content = content, MinHeight = 64 };
             AutomationProperties.SetName(_main, tweak.Title);
             AutomationProperties.SetHelpText(_main, tweak.Why);
             _main.Click += (s, e) => SetOpen(!_open, true);
@@ -116,14 +130,15 @@ namespace OptiWin.Ui
             _switchLabel = Kit.Text("", 13, "Text2");
             _switchLabel.VerticalAlignment = VerticalAlignment.Center;
             _switchLabel.Margin = new Thickness(0, 0, 10, 0);
-            AutomationProperties.SetName(_switch, tweak.Title + (NeedsShield ? " (asks for administrator permission)" : ""));
+            AutomationProperties.SetName(_switch, tweak.Title + (tweak.Inverted ? ", starts with Windows" : "") + (NeedsShield ? " (asks for administrator permission)" : ""));
             ToolTipService.SetShowOnDisabled(_switch, true);
             // Checked/Unchecked rather than Click: screen readers and voice control flip the switch
             // without a click, and the setting must follow in that case too.
             RoutedEventHandler flipped = (s, e) =>
             {
                 if (_syncing) return;
-                bool wanted = _switch.IsChecked == true;
+                // A startup app's switch says whether it starts; the setting is "kept from starting".
+                bool wanted = (_switch.IsChecked == true) != _t.Inverted;
                 if (_s.Busy.Contains(_t.Id)) { SetSwitch(_s.ShownOn(_t)); return; }
                 _shell.Toggle(_t, wanted);
             };
@@ -144,7 +159,7 @@ namespace OptiWin.Ui
         {
             if (state == TweakState.Checking) return "checking";
             if (state == TweakState.Error) return "error";
-            if (_t.Kind == TweakKind.Winget) return "install";
+            if (_t.Kind == TweakKind.Winget || _t.Handler == "wsl-install") return "install";
             if (_t.Kind == TweakKind.Appx) return "uninstall";
             return _t.Reversible ? "switch" : "fix";
         }
@@ -172,8 +187,17 @@ namespace OptiWin.Ui
                 bool locked = !busy && state == TweakState.On && !byOptiWin;
                 SetSwitch(on);
                 _switch.IsEnabled = !locked;
-                _switch.ToolTip = locked ? "This was already set before OptiWin. To change it, use Windows Settings." : null;
-                _switchLabel.Text = locked ? "Already set" : on ? "On" : "Off";
+                if (_t.Inverted)
+                {
+                    _switch.ToolTip = locked ? "Turned off in Task Manager or in Settings. To let it start again, use Task Manager > Startup apps."
+                                             : on ? "Does not start with Windows" : "Starts with Windows";
+                    _switchLabel.Text = on ? "Off" : "On";
+                }
+                else
+                {
+                    _switch.ToolTip = locked ? "This was already set before OptiWin. To change it, use Windows Settings." : null;
+                    _switchLabel.Text = locked ? "Already set" : on ? "On" : "Off";
+                }
             }
             else
             {
@@ -195,7 +219,7 @@ namespace OptiWin.Ui
         private void SetSwitch(bool on)
         {
             _syncing = true;
-            _switch.IsChecked = on;
+            _switch.IsChecked = on != _t.Inverted;
             _syncing = false;
         }
 
@@ -211,6 +235,7 @@ namespace OptiWin.Ui
                 case "install":
                     if (busy) return Working("Installing…");
                     if (on) return new UIElement[] { Done(byOptiWin ? "Installed" : "Already installed") };
+                    if (byOptiWin && _t.Handler == "wsl-install") return new UIElement[] { Label("Restart the PC to finish") };
                     return WithShield(Kit.Button("Install", "Btn", () => _shell.Install(_t), "Install: " + _t.Title));
                 case "uninstall":
                     if (busy) return Working("Uninstalling…");
@@ -329,6 +354,7 @@ namespace OptiWin.Ui
             if (_t.Restart == RestartKind.Explorer) notes.Add("Visible after File Explorer restarts, which is offered at the bottom of the window.");
             if (_t.Restart == RestartKind.SignIn) notes.Add("Visible the next time you sign in.");
             if (_t.Restart == RestartKind.Reboot) notes.Add("Visible after restarting the PC.");
+            if (_t.Restart == RestartKind.Terminal) notes.Add("Visible the next time you open Windows Terminal.");
             if (_t.Kind == TweakKind.Appx) notes.Add("Can be reinstalled from the Microsoft Store at any time.");
             else if (!_t.Reversible) notes.Add("Cannot be undone automatically.");
             AppliedRecord record;
@@ -370,7 +396,7 @@ namespace OptiWin.Ui
             {
                 Padding = new Thickness(16),
                 BorderThickness = new Thickness(0, 1, 0, 0),
-                CornerRadius = new CornerRadius(0, 0, _last ? 7 : 0, _last ? 7 : 0),
+                CornerRadius = new CornerRadius(0, 0, _last ? 9 : 0, _last ? 9 : 0),
                 Child = body,
             };
             return panel.Paint(Border.BackgroundProperty, "Layer2").Paint(Border.BorderBrushProperty, "Stroke");
