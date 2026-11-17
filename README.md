@@ -9,7 +9,7 @@ Makes Windows calmer, faster and nicer to look at: a Mac or Linux look in one cl
 1. Download **OptiWin.exe** from the [latest release](https://github.com/ElyasAhm4di/opti_win/releases/latest).
 2. Double-click it.
 
-That is the whole setup. OptiWin is a single file of about 300 KB that uses the .NET runtime already built into Windows.
+That is the whole setup. OptiWin is a single file of about 400 KB that uses the .NET runtime already built into Windows.
 
 The first time, Windows may say "Windows protected your PC" because the file is not signed with a paid certificate. Choose **More info**, then **Run anyway**. Some antivirus programs also hold an unknown program for a moment while they look at it.
 

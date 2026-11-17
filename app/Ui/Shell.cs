@@ -577,7 +577,11 @@ namespace OptiWin.Ui
                 if (on.Count == 0 && undone != null) Toast(n + Kit.Plural(n, " change undone", " changes undone"));
             }
             if (on.Count > 0) await TurnOn(on, style == null ? null : "The " + style.Name + " look is on");
-            if (style != null && _s.PendingExplorer > 0) await _s.RestartExplorerAsync();
+            if (style != null && _s.PendingExplorer > 0)
+            {
+                try { await _s.RestartExplorerAsync(); }
+                catch (Exception) { Toast("File Explorer could not be restarted. Use the button at the bottom of the window to try again.", null, null, true); }
+            }
         }
 
         // ---- restart bar --------------------------------------------------------------------
