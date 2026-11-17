@@ -56,6 +56,14 @@ jobs:
           if (Test-Path out/explorer.txt) { Get-Content out/explorer.txt }
           if ($p.ExitCode -ne 0) { exit 1 }
 
+      - name: Visual proof (photograph the real desktop before and after)
+        if: always()
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath app/bin/Release/OptiWin.exe -ArgumentList '--selftest-visual', "$PWD\out\visual" -Wait -PassThru
+          if (Test-Path out/visual/visual.txt) { Get-Content out/visual/visual.txt }
+          if ($p.ExitCode -ne 0) { exit 1 }
+
       # The pictures and the report go to a small side branch, replaced on every run.
       - name: Publish outputs
         if: always()

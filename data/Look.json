@@ -1,0 +1,77 @@
+{
+  "key": "Look",
+  "label": "Look & feel",
+  "description": "Make Windows calmer and cleaner to look at: colours, taskbar and desktop.",
+  "optIn": true,
+  "tweaks": [
+    {
+      "id": "look.dark-mode",
+      "section": "Colours",
+      "title": "Dark mode for Windows and apps",
+      "why": "Easier on the eyes in the evening. Start, the taskbar and most apps turn dark.",
+      "keywords": "theme night black colour color",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "AppsUseLightTheme",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "SystemUsesLightTheme",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "look.solid-surfaces",
+      "section": "Colours",
+      "title": "Solid taskbar and menus",
+      "why": "Turns off the see-through effect, for crisper text and a little less work for your graphics card.",
+      "keywords": "transparency acrylic mica blur glass",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "look.clean-desktop",
+      "section": "Taskbar and desktop",
+      "title": "A clean, empty desktop",
+      "why": "Hides every icon on the desktop and shows only your wallpaper. Everything stays in Start and search.",
+      "keywords": "icons hide clutter shortcuts wallpaper tidy",
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideIcons",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "look.compact-taskbar",
+      "section": "Taskbar and desktop",
+      "title": "Compact taskbar",
+      "why": "A slimmer taskbar that gives your windows a little more room.",
+      "keywords": "small size height",
+      "minBuild": 22000,
+      "restart": "Explorer",
+      "registry": [
+        {
+          "path": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarSi",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    }
+  ]
+}

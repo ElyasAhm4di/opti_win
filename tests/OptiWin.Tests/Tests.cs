@@ -116,8 +116,8 @@ namespace OptiWin.Tests
 
         private static void TestCatalogueIsConsistent()
         {
-            Same(6, Catalog.Modules.Count, "sections");
-            Same(61, Catalog.Tweaks.Count, "settings");
+            Same(7, Catalog.Modules.Count, "sections");
+            Same(65, Catalog.Tweaks.Count, "settings");
             foreach (TweakDef t in Catalog.Tweaks)
             {
                 Check(t.Id.StartsWith(t.Module.ToLowerInvariant() + ".", StringComparison.Ordinal), t.Id + " is prefixed by its section");

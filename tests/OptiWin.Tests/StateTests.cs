@@ -122,3 +122,27 @@ namespace OptiWin.Tests
         }
     }
 }
+
+namespace OptiWin.Tests
+{
+    internal static partial class Tests
+    {
+        private static void TestTheCleanLookIsMadeOfSafeVisibleSettings()
+        {
+            foreach (string id in Catalog.CleanLook)
+            {
+                TweakDef t = T(id);
+                Check(t.Kind == TweakKind.Registry && t.Reversible, id + " is a plain, reversible registry setting");
+                Check(!t.Advanced && t.Warning == null, id + " carries no warning");
+            }
+            Check(Catalog.CleanLook.Distinct().Count() == Catalog.CleanLook.Length, "no setting is listed twice");
+
+            MemoryPlatform p; FakeElevator elevator;
+            Operations ops = NewOperations(out p, out elevator);
+            Outcome on = ops.TurnOn(Catalog.CleanLook);
+            Check(on.Results.All(r => r.Ok), "the whole makeover turns on");
+            Same(Catalog.CleanLook.Length, on.After.Applied.Count, "and is recorded in History");
+            Check(ops.Undo(Catalog.CleanLook).Results.All(r => r.Ok) && ops.ReadAll(true).Applied.Count == 0, "and goes back in one step");
+        }
+    }
+}

@@ -346,13 +346,14 @@ namespace OptiWin.Ui
             { "check", "M 3.5,8.5 l 3,3 l 6,-7" },
             { "close", "M 4,4 l 8,8 M 12,4 l -8,8" },
             { "warning", "M 8,2.5 L 14,13 H 2 Z M 8,6.5 v 3 M 8,11.2 v 0.3" },
+            { "sun", "M 8,5 a 3,3 0 1 0 0.01,0 Z M 8,1.5 v 1.5 M 8,13 v 1.5 M 1.5,8 H 3 M 13,8 h 1.5 M 3.4,3.4 l 1,1 M 11.6,11.6 l 1,1 M 12.6,3.4 l -1,1 M 4.4,11.6 l -1,1" },
             { "info", "M 8,14 A 6,6 0 1 0 8,2 a 6,6 0 0 0 0,12 Z M 8,7.3 v 3.4 M 8,5.2 v 0.3" },
         };
 
         /// <summary>Which icon each section uses.</summary>
         public static readonly Dictionary<string, string> ModuleIcons = new Dictionary<string, string>
         {
-            { "Explorer", "folder" }, { "Desktop", "desktop" }, { "Search", "search" },
+            { "Explorer", "folder" }, { "Desktop", "desktop" }, { "Look", "sun" }, { "Search", "search" },
             { "Quiet", "quiet" }, { "Developer", "terminal" }, { "Apps", "apps" },
         };
     }

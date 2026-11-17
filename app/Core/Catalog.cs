@@ -84,7 +84,17 @@ namespace OptiWin.Core
     public sealed class Catalog
     {
         /// <summary>The sections of the app, in display order. Each has a data/&lt;Key&gt;.json file.</summary>
-        public static readonly string[] ModuleKeys = { "Explorer", "Desktop", "Search", "Quiet", "Developer", "Apps" };
+        public static readonly string[] ModuleKeys = { "Explorer", "Desktop", "Look", "Search", "Quiet", "Developer", "Apps" };
+
+        /// <summary>
+        /// The one-click makeover: what you see every day, cleaned up. A review lists these before
+        /// anything changes, so each can be ticked off.
+        /// </summary>
+        public static readonly string[] CleanLook =
+        {
+            "desktop.taskbar-left", "desktop.widgets", "desktop.copilot-button", "desktop.task-view-button",
+            "desktop.search-icon", "look.compact-taskbar", "look.clean-desktop",
+        };
 
         public readonly List<ModuleDef> Modules = new List<ModuleDef>();
         public readonly List<TweakDef> Tweaks = new List<TweakDef>();

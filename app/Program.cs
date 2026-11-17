@@ -22,6 +22,7 @@ namespace OptiWin
                 if (args.Length >= 3 && args[0] == "--elevated") return WindowsElevator.RunElevated(args);
                 if (args.Length >= 2 && args[0] == "--selftest") return SelfTest.Run(args[1]);
                 if (args.Length >= 2 && args[0] == "--selftest-explorer") return SelfTest.RestartExplorer(args[1]);
+                if (args.Length >= 2 && args[0] == "--selftest-visual") return VisualTest.Run(args[1]);
                 if (args.Length >= 2 && args[0] == "--screenshots") return Screenshots.Run(args[1], args.Contains("--real"));
                 return RunApp(args.Contains("--demo"));
             }

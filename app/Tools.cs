@@ -288,4 +288,76 @@ namespace OptiWin
             using (FileStream file = File.Create(Path.Combine(_dir, name + ".png"))) encoder.Save(file);
         }
     }
+
+    /// <summary>
+    /// Proves what the visible settings really do on screen. On a real desktop it photographs the
+    /// screen, turns settings on for real, restarts File Explorer, photographs again, then undoes
+    /// everything. Used by the build pipeline (OptiWin.exe --selftest-visual folder).
+    /// </summary>
+    internal static class VisualTest
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
+
+        public static int Run(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            var log = new StringBuilder();
+            int failures = 0;
+            try
+            {
+                var platform = new WindowsPlatform { StateDirectory = Path.Combine(Path.GetTempPath(), "OptiWinVisual-" + Guid.NewGuid().ToString("N")) };
+                Catalog catalog = Catalog.LoadEmbedded(Assembly.GetExecutingAssembly());
+                var engine = new Engine(platform, catalog);
+                log.AppendLine("Windows build " + platform.Build + ", screen " + GetSystemMetrics(0) + "x" + GetSystemMetrics(1));
+
+                Action<string> shot = name => Capture(Path.Combine(dir, name + ".png"));
+                Action<string[], bool> change = (ids, on) =>
+                {
+                    List<ChangeResult> results = on ? engine.Apply(ids.Select(id => catalog.Find(id))) : engine.Undo(ids);
+                    foreach (ChangeResult r in results) { log.AppendLine((r.Ok ? "ok    " : "FAIL  ") + (on ? "on  " : "off ") + r.Id + (r.Ok ? "" : " " + r.Error)); if (!r.Ok) failures++; }
+                    platform.RestartExplorer();
+                    System.Threading.Thread.Sleep(7000);
+                };
+
+                shot("v1-before");
+
+                string[] taskbar = { "desktop.taskbar-left", "desktop.search-icon", "desktop.task-view-button", "desktop.copilot-button", "desktop.widgets", "look.compact-taskbar" };
+                change(taskbar, true);
+                shot("v2-taskbar");
+
+                change(new[] { "look.clean-desktop" }, true);
+                shot("v3-clean-desktop");
+
+                change(new[] { "look.dark-mode", "look.solid-surfaces" }, true);
+                shot("v4-dark");
+
+                change(taskbar.Concat(new[] { "look.clean-desktop", "look.dark-mode", "look.solid-surfaces" }).ToArray(), false);
+                shot("v5-restored");
+
+                int left = engine.LoadState().Count;
+                log.AppendLine(left == 0 ? "ok    everything is back as it was" : "FAIL  " + left + " settings still recorded");
+                if (left != 0) failures++;
+                try { Directory.Delete(platform.StateDirectory, true); } catch (Exception) { }
+            }
+            catch (Exception error)
+            {
+                failures++;
+                log.AppendLine("FAIL  " + error);
+            }
+            File.WriteAllText(Path.Combine(dir, "visual.txt"), log.ToString());
+            return failures == 0 ? 0 : 1;
+        }
+
+        private static void Capture(string path)
+        {
+            int width = GetSystemMetrics(0), height = GetSystemMetrics(1);
+            using (var bitmap = new System.Drawing.Bitmap(width, height))
+            {
+                using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(bitmap))
+                    g.CopyFromScreen(0, 0, 0, 0, bitmap.Size);
+                bitmap.Save(path, System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
+    }
 }
