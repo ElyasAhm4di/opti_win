@@ -21,7 +21,7 @@ OptiWin.exe --demo
 
 ## How it works
 
-- **One click for the look.** The home screen has a "Clean look" card: taskbar on the left, no widgets or Copilot button, a search icon instead of a box, and an empty desktop. It shows what would change and lets you untick anything first.
+- **One click.** "Review and apply" on the home screen gathers everything worth changing: the recommended settings plus a clean look (taskbar on the left, no widgets or Copilot button, a search icon instead of a box, an empty desktop). You see the full list and can untick anything before it applies.
 - **Nothing changes without your say-so.** OptiWin reads your settings and shows what it suggests. The home screen is a board of small switches, one per recommended setting, showing its real state.
 - **One click, or one by one.** "Review and turn on" lists what would change and lets you untick anything first. Every setting also has its own switch that acts at once.
 - **Everything can be undone.** Before a setting is changed for the first time, its original value is saved. History lists what OptiWin changed, with an Undo button per line and an "Undo all".

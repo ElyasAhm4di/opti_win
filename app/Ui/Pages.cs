@@ -137,7 +137,7 @@ namespace OptiWin.Ui
                     pair.Value.Text = pair.Key.OptIn || rec.Count == 0 ? "Your choice" : rec.Count(_s.ShownOn) + " of " + rec.Count;
                 }
 
-                List<TweakDef> wanted = _s.RecommendedEverywhere();
+                List<TweakDef> wanted = _s.Improvements();
                 List<TweakDef> todo = wanted.Where(t => !_s.ShownOn(t)).ToList();
                 List<TweakDef> resets = _s.ResetByWindows();
                 string key = todo.Count + "/" + wanted.Count + "/" + string.Join(",", resets.Select(t => t.Id));
@@ -148,12 +148,12 @@ namespace OptiWin.Ui
                 actions.Children.Clear();
                 if (todo.Count > 0)
                 {
-                    title.Text = todo.Count + Kit.Plural(todo.Count, " setting to improve", " settings to improve");
-                    lede.Text = "Each switch below is a recommended setting for this PC. Turn them all on at once, or one by one.";
-                    Button review = Kit.Button("Review and turn on", "BtnBig",
-                        () => Review(_s.RecommendedEverywhere().Where(t => !_s.ShownOn(t)).Select(t => t.Id).ToList()));
+                    title.Text = todo.Count + Kit.Plural(todo.Count, " improvement ready", " improvements ready");
+                    lede.Text = "Safer files, fewer ads and nags, a search that stays on your PC, and a cleaner taskbar and desktop. You see the full list before anything changes.";
+                    Button review = Kit.Button("Review and apply", "BtnBig",
+                        () => Review(_s.Improvements().Where(t => !_s.ShownOn(t)).Select(t => t.Id).ToList()));
                     actions.Children.Add(review);
-                    TextBlock hint = Kit.Text("Nothing changes without your say-so. Everything can be undone from History.", 13, "Text2");
+                    TextBlock hint = Kit.Text("Untick anything you want to keep. Everything can be undone from History.", 13, "Text2");
                     hint.MaxWidth = 330;
                     hint.Margin = new Thickness(20, 0, 0, 0);
                     hint.VerticalAlignment = VerticalAlignment.Center;
@@ -163,7 +163,7 @@ namespace OptiWin.Ui
                 else
                 {
                     title.Text = "Everything is in order";
-                    lede.Text = "All " + wanted.Count + " recommended settings are on. The rest is a matter of taste: browse the sections to choose.";
+                    lede.Text = "All " + wanted.Count + " improvements are on. The rest is a matter of taste: browse the sections to choose.";
                 }
                 actions.Visibility = todo.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -180,52 +180,8 @@ namespace OptiWin.Ui
             page.Children.Add(lede);
             page.Children.Add(actions);
             page.Children.Add(notice);
-            page.Children.Add(LookCard());
             page.Children.Add(board);
             return page;
-        }
-
-        /// <summary>The one-click makeover: what you look at all day, cleaned up, after a review.</summary>
-        private FrameworkElement LookCard()
-        {
-            var host = new ContentControl { Focusable = false };
-            Action<ICollection<string>> update = ids =>
-            {
-                List<TweakDef> parts = Catalog.CleanLook.Select(_s.Catalog.Find).Where(t => t != null && !_s.IsNA(t)).ToList();
-                List<TweakDef> todo = parts.Where(t => !_s.ShownOn(t)).ToList();
-                var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                text.Children.Add(Kit.Text("Clean look", 16, "Text", true));
-                TextBlock sub = Kit.Text(todo.Count == 0
-                    ? "Your taskbar and desktop are already clean."
-                    : "Taskbar on the left, no widgets, no Copilot button, a search icon instead of a box, and an empty desktop. You review each part first.", 14, "Text2");
-                sub.Margin = new Thickness(0, 4, 0, 0);
-                sub.MaxWidth = 470;
-                text.Children.Add(sub);
-
-                var line = new DockPanel { LastChildFill = true, Margin = new Thickness(20, 16, 20, 16) };
-                if (todo.Count > 0)
-                {
-                    Button go = Kit.Button("See what changes", "BtnAccent", () => Review(Catalog.CleanLook.Select(_s.Catalog.Find)
-                        .Where(t => t != null && !_s.IsNA(t) && !_s.ShownOn(t)).Select(t => t.Id).ToList()));
-                    go.VerticalAlignment = VerticalAlignment.Center;
-                    go.Margin = new Thickness(20, 0, 0, 0);
-                    DockPanel.SetDock(go, Dock.Right);
-                    line.Children.Add(go);
-                }
-                else
-                {
-                    FrameworkElement check = Kit.Icon("check", 18, "Ok");
-                    check.Margin = new Thickness(0, 0, 14, 0);
-                    DockPanel.SetDock(check, Dock.Left);
-                    line.Children.Add(check);
-                }
-                line.Children.Add(text);
-                var card = new Border { CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1), Margin = new Thickness(0, 26, 0, 0), Child = line };
-                host.Content = card.Paint(Border.BackgroundProperty, "Layer").Paint(Border.BorderBrushProperty, "Stroke");
-            };
-            _live.Add(update);
-            update(null);
-            return host;
         }
 
         private FrameworkElement Notice(string text, string action, Action onAction)

@@ -114,6 +114,8 @@ namespace OptiWin.Tests
             AppState state = NewState(out p, out e);
             Same(18, state.RecommendedEverywhere().Count, "recommended settings on Windows 11");
             Check(state.RecommendedEverywhere().All(t => !Catalog.Module(t.Module).OptIn), "none from the 'your choice' sections");
+            Same(24, state.Improvements().Count, "the one-click list adds the clean look to them");
+            Check(Catalog.CleanLook.All(id => state.Improvements().Any(t => t.Id == id)), "every part of the clean look is in it");
 
             p.BuildNumber = 19045; // Windows 10
             state.Load();

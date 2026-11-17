@@ -221,11 +221,11 @@ namespace OptiWin
                 shell.CloseDialog();
 
                 shell.Navigate(new Route());
-                shell.Review(state.RecommendedEverywhere().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
+                shell.Review(state.Improvements().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
                 Shot("08-review");
                 shell.CloseDialog();
 
-                shell.TurnOnMany(state.RecommendedEverywhere().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
+                shell.TurnOnMany(state.Improvements().Where(t => !state.ShownOn(t)).Select(t => t.Id).ToList());
                 Shot("09-all-on");
 
                 shell.Navigate(new Route { Page = "history" });

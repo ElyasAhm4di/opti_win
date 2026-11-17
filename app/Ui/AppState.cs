@@ -97,6 +97,16 @@ namespace OptiWin.Ui
             return Catalog.Modules.Where(m => !m.OptIn).SelectMany(Recommended).ToList();
         }
 
+        /// <summary>
+        /// Everything the home page offers in one click: the recommended settings, plus the clean
+        /// look (taskbar and desktop). Those concerning this PC, in catalogue order, without repeats.
+        /// </summary>
+        public List<TweakDef> Improvements()
+        {
+            var wanted = new HashSet<string>(RecommendedEverywhere().Select(t => t.Id).Concat(Catalog.CleanLook));
+            return Catalog.Tweaks.Where(t => wanted.Contains(t.Id) && !IsNA(t)).ToList();
+        }
+
         /// <summary>Settings OptiWin turned on that Windows has since put back (typically after an update).</summary>
         public List<TweakDef> ResetByWindows()
         {

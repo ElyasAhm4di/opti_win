@@ -101,22 +101,22 @@ try {
     Say ''
 
     Step 'home shows what there is to improve' {
-        Find-Element '13 settings to improve' | Out-Null
+        Find-Element '19 improvements ready' | Out-Null
         Save-Screen 'window-1-home'
     }
 
     Step 'review lists the settings, and turning them on updates the home page' {
-        Invoke-Element (Find-Element 'Review and turn on' $T::Button)
-        Invoke-Element (Find-Element 'Turn on (13)' $T::Button)
+        Invoke-Element (Find-Element 'Review and apply' $T::Button)
+        Invoke-Element (Find-Element 'Turn on (19)' $T::Button)
         Find-Element 'Everything is in order' | Out-Null
-        Find-Element '13 settings turned on' | Out-Null
+        Find-Element '19 settings turned on' | Out-Null
         Save-Screen 'window-2-all-on'
     }
 
     Step 'the notification undoes the whole batch' {
         Invoke-Element (Find-Element 'Undo' $T::Button)
-        Find-Element '13 settings to improve' | Out-Null
-        Find-Element '13 changes undone' | Out-Null   # the work itself is finished, not just announced
+        Find-Element '19 improvements ready' | Out-Null
+        Find-Element '19 changes undone' | Out-Null   # the work itself is finished, not just announced
     }
 
     Step 'a section opens from the rail' {
