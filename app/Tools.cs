@@ -312,7 +312,8 @@ namespace OptiWin
                 log.AppendLine("Windows build " + platform.Build + ", screen " + GetSystemMetrics(0) + "x" + GetSystemMetrics(1));
 
                 var shots = new Dictionary<string, System.Drawing.Bitmap>();
-                Action<string> shot = name => shots[name] = Capture(Path.Combine(dir, name + ".png"));
+                // Windows in front of the desktop would hide what is being compared, so they are put away first.
+                Action<string> shot = name => { ShowDesktop(); shots[name] = Capture(Path.Combine(dir, name + ".png")); };
                 Action<string[], bool> change = (ids, on) =>
                 {
                     List<ChangeResult> results = on ? engine.Apply(ids.Select(id => catalog.Find(id))) : engine.Undo(ids);
@@ -359,6 +360,18 @@ namespace OptiWin
             }
             File.WriteAllText(Path.Combine(dir, "visual.txt"), log.ToString());
             return failures == 0 ? 0 : 1;
+        }
+
+        private static void ShowDesktop()
+        {
+            try
+            {
+                Type type = Type.GetTypeFromProgID("Shell.Application");
+                object shell = Activator.CreateInstance(type);
+                type.InvokeMember("MinimizeAll", System.Reflection.BindingFlags.InvokeMethod, null, shell, null);
+            }
+            catch (Exception) { }
+            System.Threading.Thread.Sleep(1500);
         }
 
         private static System.Drawing.Bitmap Capture(string path)
