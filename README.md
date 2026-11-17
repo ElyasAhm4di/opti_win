@@ -47,6 +47,16 @@ Three looks, each a set of ordinary settings you can review, untick and undo:
 | **Linux** | Dark mode, everything on the left like a desktop panel, the same tidy taskbar, an empty desktop and a northern-lights wallpaper. |
 | **Clean Windows** | Windows as you know it, without Widgets, Copilot, Task view or the search box, on a pastel wallpaper. |
 
+Photographed on the test machine right after applying each look (the lower part of the screen). With the Mac look, the taskbar has slid out of sight and comes back when the pointer reaches the bottom edge:
+
+| Mac | Linux |
+|---|---|
+| ![The Mac look on a real desktop: dusk wallpaper down to the bottom edge](docs/desktop-mac.png) | ![The Linux look on a real desktop: dark taskbar with its icons on the left, northern lights](docs/desktop-linux.png) |
+
+Every look is reviewed before anything changes:
+
+![The review of the Mac look](docs/look-review.png)
+
 Switching from one look to another puts back what the previous one changed in its place (the taskbar that hides, the wallpaper, the icon position), and undoing everything brings back your own wallpaper and taskbar.
 
 The wallpapers are original pictures drawn by OptiWin at your screen's exact resolution and saved in `%LOCALAPPDATA%\OptiWin\Wallpapers`. Nothing is copied from Apple or anyone else. Windows stays Windows: a look cannot add a menu bar at the top of the screen or move the buttons of windows to the left.
@@ -59,6 +69,8 @@ Many apps start with Windows and keep running in the background: chat apps, game
 
 - **Can start later**: everyday apps. They are part of the one-click list on the home screen.
 - **Better left on**: drivers' companions (sound, touchpad, graphics), security, sync (OneDrive, Dropbox) and parts of Windows. They have a switch too, but are never proposed in bulk.
+
+![Startup apps, each with its own icon and a switch](docs/startup.png)
 
 OptiWin finds them where Task Manager does (the Run keys, the Startup folders, and Store apps such as Teams or Spotify) and turns them off the way Task Manager does: a "disabled" mark, nothing deleted. An app you turn off still opens normally when you click it, and you can let it start again from OptiWin, Task Manager or Settings.
 
