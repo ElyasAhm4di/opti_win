@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Probe the machine (facts for development)
+        if: always()
+        shell: powershell
+        run: ./tests/probe.ps1 -Out out
+
       - name: Engine tests (in-memory registry)
         run: dotnet run --project tests/OptiWin.Tests -c Release
 
