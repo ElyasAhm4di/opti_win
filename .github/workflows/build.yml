@@ -14,10 +14,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Facts about the build machine, for development only: it never fails the build.
       - name: Probe the machine (facts for development)
         if: always()
+        continue-on-error: true
         shell: powershell
-        run: ./tests/probe.ps1 -Out out
+        run: |
+          ./tests/probe.ps1 -Out out
+          exit 0
 
       - name: Engine tests (in-memory registry)
         run: dotnet run --project tests/OptiWin.Tests -c Release

@@ -134,6 +134,15 @@
           "value": 0
         }
       ]
+    },
+    {
+      "id": "explorer.install-quicklook",
+      "section": "Tools to install",
+      "title": "QuickLook: preview a file with the space bar",
+      "why": "As on a Mac: select a file in File Explorer and press Space to see it, without opening an app.",
+      "keywords": "mac preview space bar quick look peek",
+      "kind": "Winget",
+      "packageId": "QL-Win.QuickLook"
     }
   ]
 }

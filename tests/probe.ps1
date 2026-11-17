@@ -76,6 +76,17 @@ foreach ($f in [Environment]::GetFolderPath('Startup'), [Environment]::GetFolder
 Say ''
 Say '== WSL'
 Say ("Lxss key: " + (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'))
+Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction SilentlyContinue | ForEach-Object {
+    Say ("   distribution: " + (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).DistributionName)
+}
+Say '== Store app startup tasks'
+$tasks = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData'
+Get-ChildItem $tasks -ErrorAction SilentlyContinue | ForEach-Object {
+    Get-ChildItem $_.PSPath -ErrorAction SilentlyContinue | ForEach-Object {
+        $state = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).State
+        if ($null -ne $state) { Say ("   " + $_.PSParentPath.Split('\')[-1] + "\" + $_.PSChildName + " State=" + $state) }
+    }
+}
 $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
 Say ("wsl.exe: " + $(if ($wsl) { $wsl.Source } else { 'not found' }))
 
@@ -95,3 +106,6 @@ Add-Type -AssemblyName System.Windows.Forms
 Say ("Primary screen: " + [System.Windows.Forms.Screen]::PrimaryScreen.Bounds)
 
 $lines | Set-Content -Path (Join-Path $Out 'probe.txt') -Encoding UTF8
+
+# winget and other tools leave their own exit codes behind; the probe itself succeeded.
+exit 0
