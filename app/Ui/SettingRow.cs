@@ -198,6 +198,8 @@ namespace OptiWin.Ui
                     _switch.ToolTip = locked ? "This was already set before OptiWin. To change it, use Windows Settings." : null;
                     _switchLabel.Text = locked ? "Already set" : on ? "On" : "Off";
                 }
+                // Some switches install things first (the terminal): say that it is working.
+                if (busy) _switchLabel.Text = "Working…";
             }
             else
             {

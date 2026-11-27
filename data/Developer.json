@@ -8,13 +8,13 @@
       "id": "developer.linux-terminal",
       "section": "Terminal",
       "title": "A Linux and Mac-style terminal",
-      "why": "Windows Terminal opens on Bash with ls, grep and ssh, on a soft dark theme. Ubuntu is used instead when it is installed.",
+      "why": "One click: Windows Terminal opens on Bash with ls, grep and ssh, on a soft dark theme. Ubuntu is used instead when it is installed.",
       "keywords": "bash shell unix linux mac zsh theme catppuccin starship ls grep",
       "kind": "Custom",
       "handler": "linux-terminal",
       "precondition": "linux-terminal",
       "restart": "Terminal",
-      "detail": "Adds a theme file to Windows Terminal (Fragments\\OptiWin), makes Bash or Ubuntu the default profile in its settings, and adds Linux-style aliases (ll, la, colours) to ~/.bashrc. Undo removes all three."
+      "detail": "Installs what is missing first (Git for Windows, which brings Bash, and Windows Terminal on Windows 10). Then adds a theme file to Windows Terminal (Fragments\\OptiWin), makes Bash or Ubuntu the default profile in its settings, and adds Linux-style aliases (ll, la, colours) to ~/.bashrc. Undo removes those three; Git stays installed."
     },
     {
       "id": "developer.install-ubuntu",

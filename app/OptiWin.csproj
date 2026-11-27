@@ -7,7 +7,7 @@
     <RootNamespace>OptiWin</RootNamespace>
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
     <Product>OptiWin</Product>
     <Description>Fixes the everyday annoyances of Windows. Everything can be undone.</Description>
     <Copyright>OptiWin contributors</Copyright>

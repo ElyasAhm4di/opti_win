@@ -59,7 +59,7 @@
       "id": "desktop.widgets",
       "section": "Taskbar",
       "title": "Remove Widgets",
-      "why": "Removes the weather and news panel that opens on hover, along with its sponsored content.",
+      "why": "Turns Widgets off completely, news feed included, with a Windows policy: Settings then shows the Widgets switch as managed.",
       "keywords": "news weather msn feed",
       "admin": true,
       "minBuild": 22000,

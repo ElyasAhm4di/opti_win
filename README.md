@@ -29,6 +29,7 @@ OptiWin.exe --demo
 - **Administrator rights only when needed.** Settings that need them carry a shield; Windows asks once per batch.
 - **No surprise restarts.** When File Explorer must restart to show a change, a bar offers it. The only exception is a look: its review says beforehand that the taskbar restarts for a second, so the result shows at once.
 - **It notices when Windows undoes your choices.** After an update resets a setting, the home screen says so and offers to turn it back on.
+- **Always the latest.** When a newer version is out, the home screen says so. Open the new file and it closes the old window by itself.
 - **It points out two antivirus programs running at once,** a common reason for a slow PC, and opens Installed apps so you can keep just one. It never uninstalls or switches off an antivirus itself.
 
 Each setting unfolds to show exactly what is changed, and for the visible ones, a before/after sketch.
@@ -67,8 +68,9 @@ For a Mac habit that is hard to give up, File Explorer can also install **QuickL
 
 Many apps start with Windows and keep running in the background: chat apps, game launchers, updaters. Startup apps lists each of them with its own icon, in two groups:
 
-- **Can start later**: everyday apps. They are part of the one-click list on the home screen.
-- **Better left on**: drivers' companions (sound, touchpad, graphics), security, sync (OneDrive, Dropbox) and parts of Windows. They have a switch too, but are never proposed in bulk.
+- **Can start later**: apps OptiWin knows can wait (chat, games, music, browsers, updaters: Discord, Steam, Spotify, Teams, Edge's launcher...). Only these are part of the one-click list on the home screen.
+- **Up to you**: apps OptiWin does not know. They have a switch, but OptiWin never turns them off for you: a VPN, a backup or a screenshot tool you rely on keeps starting.
+- **Better left on**: drivers' companions (sound, touchpad, graphics), security, VPN, sync (OneDrive, Dropbox), password managers, the tools OptiWin installs (Everything, QuickLook) and parts of Windows. They have a switch too, but are never proposed in bulk.
 
 ![Startup apps, each with its own icon and a switch](docs/startup.png)
 
@@ -80,7 +82,8 @@ Two more things run in the background without being asked: Microsoft Edge preloa
 
 In the Developer section, "A Linux and Mac-style terminal" sets up Windows Terminal so it feels like the terminal of a Mac or a Linux PC:
 
-- **Bash opens by default**: Ubuntu if it is installed, otherwise the Bash that comes with Git for Windows (which OptiWin can install). `ls`, `grep`, `cat`, `ssh` and the rest work as you expect.
+- **One click**: what is missing is installed first (Git for Windows, which brings Bash, and Windows Terminal on Windows 10). There is nothing to prepare.
+- **Bash opens by default**: Ubuntu if it is installed, otherwise the Bash that comes with Git for Windows. `ls`, `grep`, `cat`, `ssh` and the rest work as you expect.
 - **Calm colours**: Catppuccin Mocha and Nord (two popular, MIT-licensed palettes), the Cascadia Code font, a little padding and a bar cursor. PowerShell and Command Prompt get the same look.
 - **Your `.bashrc` gains the usual aliases** (`ll`, `la`, coloured `ls` and `grep`) between `# >>> OptiWin >>>` and `# <<< OptiWin <<<`, and the Starship prompt if you install it.
 
@@ -241,7 +244,7 @@ Some improvements stay manual, because they depend too much on your hardware or 
 | Wallpapers drawn by OptiWin | `%LOCALAPPDATA%\OptiWin\Wallpapers` |
 | The terminal's profiles and colours | `%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\OptiWin\optiwin.json` |
 
-OptiWin does not connect to the internet and collects nothing. The two exceptions are actions you start yourself: installing a tool runs `winget`, and uninstalling a preinstalled app asks Windows to do it.
+OptiWin collects nothing. The only connection it makes by itself: once per start, it asks GitHub for the number of the latest OptiWin release, so it can tell you about a new version; nothing about you or your PC is sent. Installing a tool runs `winget`, and uninstalling a preinstalled app asks Windows to do it, only when you ask.
 
 ## How it is checked
 
@@ -260,6 +263,7 @@ What this does not cover:
 - The build machine runs Windows Server 2025, which has no Widgets, no Copilot and no antivirus registered with Windows Security, so those are checked in code and in the registry, not on screen.
 - Windows Terminal is never restarted on the build machine (its own console runs in it), so the terminal's new look is checked in its files, not on screen.
 - Ubuntu is not installed there (it needs a restart), and turning off Store apps and Edge's background modes is checked in the registry, not by watching what starts after a restart.
+- Closing an older OptiWin window and the new-version notice are not exercised by the build machine.
 - The see-through sidebar depends on the PC's graphics and on the "Transparency effects" setting; where Windows does not provide it, the sidebar is simply opaque.
 - The checks run on one Windows build, not on every edition of Windows 10 and 11. Settings that do not apply to yours are listed under "Not relevant on this PC" instead of being offered.
 

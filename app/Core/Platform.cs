@@ -294,9 +294,23 @@ namespace OptiWin.Core
             catch (Exception) { return new string[0]; }
         }
 
+        private static bool OnProcessPath(string exe)
+        {
+            foreach (string dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                try { if (File.Exists(Path.Combine(dir.Trim().Trim('"'), exe))) return true; }
+                catch (Exception) { }
+            }
+            return false;
+        }
+
         public string FindOnPath(string exe)
         {
-            string paths = Environment.GetEnvironmentVariable("PATH") ?? "";
+            // The PATH this process started with, then the one Windows has now: a program installed
+            // a moment ago (Git, for example) is found without restarting OptiWin.
+            string paths = (Environment.GetEnvironmentVariable("PATH") ?? "") + ";" +
+                           Environment.ExpandEnvironmentVariables(Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine) ?? "") + ";" +
+                           Environment.ExpandEnvironmentVariables(Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User) ?? "");
             foreach (string dir in paths.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 try
@@ -312,6 +326,8 @@ namespace OptiWin.Core
         public ProcessResult Run(string exe, string arguments, int timeoutMs)
         {
             var result = new ProcessResult();
+            // A program installed after OptiWin started is not on this process's PATH yet.
+            if (!Path.IsPathRooted(exe) && !OnProcessPath(exe)) exe = FindOnPath(exe) ?? exe;
             var info = new ProcessStartInfo(exe, arguments)
             {
                 UseShellExecute = false,

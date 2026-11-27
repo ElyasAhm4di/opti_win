@@ -38,6 +38,10 @@ namespace OptiWin.Ui
         public bool PendingReboot { get { return _waiting[RestartKind.Reboot].Count > 0; } }
         public bool PendingTerminal { get { return _waiting[RestartKind.Terminal].Count > 0; } }
 
+        /// <summary>A newer version of OptiWin, and where to get it (null when this one is the latest).</summary>
+        public string Newer;
+        public string NewerUrl;
+
         /// <summary>Antivirus programs Windows reports as on. Read in the background after the window opens.</summary>
         public string[] Antivirus = new string[0];
 

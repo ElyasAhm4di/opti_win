@@ -47,6 +47,12 @@ namespace OptiWin.Ui
         private bool _syncingNav;
         private string _barDismissed = "";
         private Action _dialogCancel;
+        private string _unavailable = "";
+
+        private string UnavailableKey()
+        {
+            return string.Join(",", _s.Catalog.Tweaks.Where(_s.IsNA).Select(t => t.Id));
+        }
         private Button _dialogConfirm;
 
         private sealed class NavEntry
@@ -276,6 +282,7 @@ namespace OptiWin.Ui
             if (remember && !samePlace && _route.Page != "search") _back.Push(_route);
             _route = route;
             _live.Clear();
+            _unavailable = UnavailableKey();
 
             FrameworkElement page;
             if (route.Page == "search") page = SearchPage(_query);
@@ -388,6 +395,16 @@ namespace OptiWin.Ui
 
         private void OnStateChanged(ICollection<string> ids)
         {
+            // A setting that became possible (or impossible) changes the layout of its page: rebuild it, keeping the place.
+            string unavailable = UnavailableKey();
+            if (unavailable != _unavailable && _route.Page != "home")
+            {
+                double offset = _scroll.VerticalOffset;
+                Navigate(_route, false);
+                _scroll.ScrollToVerticalOffset(offset);
+                UpdateBar();
+                return;
+            }
             foreach (Action<ICollection<string>> update in _live.ToList()) update(ids);
             UpdateRail();
             UpdateBar();
@@ -432,7 +449,9 @@ namespace OptiWin.Ui
             List<string> done = outcome.Results.Where(r => r.Ok).Select(r => r.Id).ToList();
             int failed = outcome.Results.Count - done.Count;
             if (done.Count == 0) { Toast(ids.Count == 1 ? "The change could not be made." : "None of the changes could be made.", null, null, true); return done; }
-            string message = (doneMessage ?? done.Count + Kit.Plural(done.Count, " change applied", " changes applied")) + (failed > 0 ? ", " + failed + " failed" : "");
+            string message = doneMessage ?? done.Count + Kit.Plural(done.Count, " change applied", " changes applied");
+            if (failed > 0)
+                message += message.EndsWith(".", StringComparison.Ordinal) ? " " + failed + Kit.Plural(failed, " change failed.", " changes failed.") : ", " + failed + " failed";
             Toast(message, "Undo", () => UndoMany(done));
             return done;
         }
@@ -499,7 +518,7 @@ namespace OptiWin.Ui
                 text += " Windows will ask for administrator permission for " + admin +
                         Kit.Plural(admin, " change, marked with a shield.", " changes, marked with a shield.");
             bool explorer = on.Concat(off).Any(id => _s.Catalog.Find(id).Restart == RestartKind.Explorer);
-            if (style != null && explorer) text += " The taskbar then restarts for a second to show the new look; your windows stay open.";
+            if (style != null && explorer) text += " The taskbar then restarts for a second to show the new look. Your apps stay open; open File Explorer windows close.";
 
             Func<List<KeyValuePair<string, CheckBox>>, List<string>> chosen = list => list.Where(b => b.Value.IsChecked == true).Select(b => b.Key).ToList();
             string title = style != null ? "Apply the " + style.Name + " look" : "Apply " + total + Kit.Plural(total, " change", " changes");
@@ -576,7 +595,10 @@ namespace OptiWin.Ui
                 int n = undone == null ? 0 : undone.Results.Count(r => r.Ok);
                 if (on.Count == 0 && undone != null) Toast(n + Kit.Plural(n, " change undone", " changes undone"));
             }
-            if (on.Count > 0) await TurnOn(on, style == null ? null : "The " + style.Name + " look is on");
+            string message = style == null ? null : "The " + style.Name + " look is on.";
+            if (message != null && on.Contains("look.taskbar-autohide"))
+                message += " The taskbar now hides: move the pointer to the bottom edge of the screen to bring it back.";
+            if (on.Count > 0) await TurnOn(on, message);
             if (style != null && _s.PendingExplorer > 0)
             {
                 try { await _s.RestartExplorerAsync(); }
@@ -606,7 +628,7 @@ namespace OptiWin.Ui
                 DockPanel.SetDock(restart, Dock.Right);
                 row.Children.Add(restart);
                 row.Children.Add(BarText("Restart File Explorer to see " + _s.PendingExplorer + Kit.Plural(_s.PendingExplorer, " change", " changes") +
-                    ". The taskbar disappears for a second; your windows stay open."));
+                    ". The taskbar disappears for a second. Your apps stay open; open File Explorer windows close."));
             }
             else if ((_s.PendingSignIn || _s.PendingReboot || _s.PendingTerminal) && _barDismissed != key)
             {

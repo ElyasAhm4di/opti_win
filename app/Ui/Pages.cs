@@ -28,6 +28,7 @@ namespace OptiWin.Ui
             lede.Margin = new Thickness(0, 6, 0, 0);
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 22, 0, 0) };
             var antivirus = new ContentControl { Focusable = false };
+            var newer = new ContentControl { Focusable = false };
             var notice = new ContentControl { Focusable = false };
 
             var rows = new StackPanel();
@@ -126,7 +127,7 @@ namespace OptiWin.Ui
                 rows.Children.Add(row);
             }
 
-            string lastKey = null, lastStartup = null, lastAntivirus = null;
+            string lastKey = null, lastStartup = null, lastAntivirus = null, lastNewer = null;
             Action<ICollection<string>> update = ids =>
             {
                 foreach (var pair in minis)
@@ -152,6 +153,13 @@ namespace OptiWin.Ui
                     pair.Value.Text = pair.Key.OptIn || rec.Count == 0 ? "Your choice" : rec.Count(_s.ShownOn) + " of " + rec.Count;
                 }
                 if (startupStrip != null) lastStartup = FillStartupStrip(startupStrip, lastStartup);
+
+                if (_s.Newer != lastNewer)
+                {
+                    lastNewer = _s.Newer;
+                    newer.Content = _s.Newer == null ? null : Notice("OptiWin " + _s.Newer + " is available. Download it, then open it: it replaces this window by itself.",
+                        "Download", () => _s.Ops.Platform.OpenUri(_s.NewerUrl));
+                }
 
                 string avKey = string.Join("|", _s.Antivirus);
                 if (avKey != lastAntivirus)
@@ -205,6 +213,7 @@ namespace OptiWin.Ui
             page.Children.Add(title);
             page.Children.Add(lede);
             page.Children.Add(actions);
+            page.Children.Add(newer);
             page.Children.Add(antivirus);
             page.Children.Add(notice);
             page.Children.Add(SectionTitle("Choose a look", "Like a Mac, like a beautiful Linux desktop, or Windows without the clutter. You see each change before it is made."));
@@ -455,7 +464,7 @@ namespace OptiWin.Ui
             var rowsById = new Dictionary<string, SettingRow>();
             // Startup apps first, then what else runs in the background.
             foreach (IGrouping<string, TweakDef> section in regular.GroupBy(t => t.Section ?? "")
-                         .OrderBy(g => !startup ? 0 : g.Key == Startup.Later ? 0 : g.Key == Startup.Keep ? 1 : 2))
+                         .OrderBy(g => !startup ? 0 : g.Key == Startup.Later ? 0 : g.Key == Startup.Unsure ? 1 : g.Key == Startup.Keep ? 2 : 3))
                 page.Children.Add(Group(section.Key, section.ToList(), rowsById, startup ? StartupNote(section.Key) : null));
 
             if (advanced.Count > 0)
@@ -524,6 +533,7 @@ namespace OptiWin.Ui
         private static string StartupNote(string section)
         {
             if (section == Startup.Later) return "Nothing needs these the moment Windows starts. Turned off, they still open when you click them.";
+            if (section == Startup.Unsure) return "OptiWin does not know these apps, so it never turns them off for you. Turn one off only if you know what it does.";
             if (section == Startup.Keep) return "Drivers, security, sync and Windows itself. They can be turned off, but you would miss them.";
             return "What Edge keeps running without being asked.";
         }

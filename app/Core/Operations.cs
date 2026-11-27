@@ -200,6 +200,14 @@ namespace OptiWin.Core
             }
             foreach (TweakDef t in touched.Concat(asked).Distinct())
                 outcome.After.Status[t.Id] = _engine.GetStatus(t);
+
+            // Installing something (Git, Windows Terminal) can make other settings possible: those
+            // that depend on what is on the PC are read again (quick checks only).
+            foreach (TweakDef t in Catalog.Tweaks.Where(x => x.Precondition != null && !outcome.After.Status.ContainsKey(x.Id)))
+            {
+                TweakStatus status = _engine.GetStatus(t, true);
+                if (status.State != TweakState.Checking) outcome.After.Status[t.Id] = status;
+            }
         }
     }
 }

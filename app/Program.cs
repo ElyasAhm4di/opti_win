@@ -45,8 +45,13 @@ namespace OptiWin
             {
                 if (!first)
                 {
-                    ActivateOther();
-                    return 0;
+                    // An older OptiWin still open would hide this new version: it is closed first.
+                    if (!demo && CloseOlderVersion()) first = Acquire(mutex);
+                    if (!first)
+                    {
+                        ActivateOther();
+                        return 0;
+                    }
                 }
 
                 var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
@@ -78,19 +83,62 @@ namespace OptiWin
                 state.Load();
                 var window = new MainWindow(state, demo ? "OptiWin (demo: nothing is changed on this PC)" : "OptiWin");
                 // Asking Windows about antivirus programs takes a moment: done once the window is up.
-                window.ContentRendered += async (s, e) => { try { await state.LoadAntivirusAsync(); } catch (Exception) { } };
+                window.ContentRendered += async (s, e) =>
+                {
+                    try { await state.LoadAntivirusAsync(); } catch (Exception) { }
+                    if (!demo)
+                    {
+                        // The only connection OptiWin makes by itself: is there a newer version?
+                        Release newer = await Updates.NewerAsync();
+                        if (newer != null) { state.Newer = newer.Version; state.NewerUrl = newer.Url; state.Raise(new string[0]); }
+                    }
+                };
                 return app.Run(window);
             }
+        }
+
+        /// <summary>Other OptiWin windows, whatever the file is called ("OptiWin (1).exe" after a second download).</summary>
+        private static Process[] Others()
+        {
+            int me = Process.GetCurrentProcess().Id;
+            return Process.GetProcesses().Where(p =>
+            {
+                try { return p.Id != me && p.ProcessName.StartsWith("OptiWin", StringComparison.OrdinalIgnoreCase) && p.MainWindowHandle != IntPtr.Zero; }
+                catch (Exception) { return false; }
+            }).ToArray();
+        }
+
+        /// <summary>Closes an older OptiWin window, as its close button would. True when one was closed.</summary>
+        private static bool CloseOlderVersion()
+        {
+            Version mine = Assembly.GetExecutingAssembly().GetName().Version;
+            bool closed = false;
+            foreach (Process other in Others())
+            {
+                try
+                {
+                    Version theirs;
+                    if (!Version.TryParse(other.MainModule.FileVersionInfo.FileVersion ?? "", out theirs) || theirs >= mine) continue;
+                    other.CloseMainWindow();
+                    closed |= other.WaitForExit(8000);
+                }
+                catch (Exception) { }
+            }
+            return closed;
+        }
+
+        private static bool Acquire(Mutex mutex)
+        {
+            try { return mutex.WaitOne(TimeSpan.FromSeconds(5)); }
+            catch (AbandonedMutexException) { return true; } // the older window closed without letting go: it is ours now
         }
 
         private static void ActivateOther()
         {
             try
             {
-                int me = Process.GetCurrentProcess().Id;
-                foreach (Process other in Process.GetProcessesByName(Process.GetCurrentProcess().ProcessName))
+                foreach (Process other in Others())
                 {
-                    if (other.Id == me || other.MainWindowHandle == IntPtr.Zero) continue;
                     ShowWindow(other.MainWindowHandle, 9); // restore if minimised
                     SetForegroundWindow(other.MainWindowHandle);
                     return;

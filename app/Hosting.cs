@@ -105,6 +105,7 @@ namespace OptiWin
                 new[] { run, "Discord", @"C:\Users\demo\AppData\Local\Discord\Update.exe --processStart Discord.exe", "Discord", "Discord Inc." },
                 new[] { run, "Spotify", @"C:\Users\demo\AppData\Roaming\Spotify\Spotify.exe /minimized", "Spotify", "Spotify Ltd" },
                 new[] { run, "Steam", "\"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent", "Steam", "Valve Corporation" },
+                new[] { run, "Greenshot", "\"C:\\Program Files\\Greenshot\\Greenshot.exe\"", "Greenshot", "Greenshot" },
                 new[] { run, "OneDrive", "\"C:\\Program Files\\Microsoft OneDrive\\OneDrive.exe\" /background", "Microsoft OneDrive", "Microsoft Corporation" },
                 new[] { run, "MicrosoftEdgeAutoLaunch", "\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\" --no-startup-window", "Microsoft Edge", "Microsoft Corporation" },
                 new[] { runAll, "RtkAudUService", "\"C:\\Program Files\\Realtek\\Audio\\RtkAudUService64.exe\" -background", "Realtek HD Audio Universal Service", "Realtek Semiconductor" },

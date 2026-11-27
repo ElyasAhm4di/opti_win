@@ -184,6 +184,8 @@ namespace OptiWin.Tests
             app(MachineRun, "RtkAudUService", "\"C:\\Windows\\System32\\RtkAudUService64.exe\" -background", null);
             app(MachineRun, "Logi Options", "\"C:\\Program Files\\Logitech\\LogiOptions.exe\" /noui", "Logitech");
             app(MachineRun32, "Steam", "\"C:\\Program Files (x86)\\Steam\\steam.exe\" -silent", "Valve Corporation");
+            app(UserRun, "Greenshot", "\"C:\\Program Files\\Greenshot\\Greenshot.exe\"", "Greenshot");
+            app(UserRun, "NordVPN", "\"C:\\Program Files\\NordVPN\\NordVPN.exe\" /autostart", "nordvpn s.a.");
             p.RegSet(UserRun, "", RegKind.String, "a default value is not an app");
             p.RegSet(UserRun, "Counter", RegKind.DWord, 1);
 
@@ -215,10 +217,12 @@ namespace OptiWin.Tests
             List<TweakDef> apps = catalog.Module(Startup.ModuleKey).Tweaks.Where(t => t.Inverted).ToList();
             Func<string, TweakDef> app = title => apps.SingleOrDefault(t => t.Title == title);
 
-            Same("Discord, Microsoft Teams, Spotify, Steam, WhatsApp, Logi Options, OneDrive, RtkAudUService",
-                string.Join(", ", apps.Select(t => t.Title)), "apps to look at first, then those better left on, alphabetically");
+            Same("Discord, Microsoft Teams, Spotify, Steam, WhatsApp, Greenshot, Logi Options, NordVPN, OneDrive, RtkAudUService",
+                string.Join(", ", apps.Select(t => t.Title)), "apps that can wait, then unknown ones, then those better left on, alphabetically");
             Check(app("Discord").Section == Startup.Later && app("Steam").Section == Startup.Later && app("Spotify").Section == Startup.Later, "everyday apps can start later");
             Check(app("OneDrive").Section == Startup.Keep, "sync is better left on");
+            Same(Startup.Unsure, app("Greenshot").Section, "an app OptiWin does not know is left to the person");
+            Same(Startup.Keep, app("NordVPN").Section, "a VPN is better left on");
             Check(app("Logi Options").Section == Startup.Keep, "hardware companions are better left on");
             Check(app("RtkAudUService").Section == Startup.Keep, "programs in the Windows folder are better left on");
             Same("By Discord Inc.", app("Discord").Why, "the publisher says who it is");
@@ -286,12 +290,23 @@ namespace OptiWin.Tests
             state.Load();
 
             List<string> later = state.StartupLater().Select(t => t.Title).ToList();
-            Same("Discord, Microsoft Teams, Spotify, Steam, WhatsApp", string.Join(", ", later), "the apps that can wait");
+            Same("Discord, Microsoft Teams, Spotify, Steam, WhatsApp", string.Join(", ", later), "only the apps known to be able to wait");
             List<TweakDef> todo = state.Improvements().Where(t => !state.ShownOn(t)).ToList();
             int recommended = state.RecommendedEverywhere().Count(t => !state.ShownOn(t));
             Same(recommended + 4, todo.Count, "the recommended settings, plus the four apps still starting");
-            Check(todo.All(t => t.Section != Startup.Keep), "nothing better left on is proposed in bulk");
-            Same(7, state.StartingWithWindows(), "seven apps start with Windows (WhatsApp is already off)");
+            Check(todo.All(t => t.Section != Startup.Keep && t.Section != Startup.Unsure), "nothing unknown or better left on is proposed in bulk");
+            Same(9, state.StartingWithWindows(), "nine apps start with Windows (WhatsApp is already off)");
+        }
+
+        private static void TestOnlyAppsKnownToWaitAreProposed()
+        {
+            Check(Startup.KnownLater("Discord C:\\Users\\demo\\AppData\\Local\\Discord\\Update.exe"), "Discord");
+            Check(Startup.KnownLater("MicrosoftEdgeAutoLaunch \"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\""), "Edge's own launcher");
+            Check(Startup.KnownLater("Ubisoft Connect C:\\Program Files (x86)\\Ubisoft\\upc.exe"), "game launchers");
+            Check(!Startup.KnownLater("ZoomText C:\\Program Files\\ZoomText\\zt.exe"), "a screen magnifier is not Zoom");
+            Check(!Startup.KnownLater("Contoso Helper C:\\Contoso\\helper.exe"), "an unknown app is not proposed");
+            Check(Startup.Essential(@"C:\Program Files\Everything\Everything.exe", new AppIdentity { Company = "voidtools", Description = "Everything" }), "tools OptiWin installs keep running");
+            Check(Startup.Essential(@"C:\Program Files\QuickLook\QuickLook.exe", new AppIdentity { Description = "QuickLook" }), "QuickLook keeps running");
         }
 
         private static void TestStoreAppNamesAreReadable()
@@ -387,28 +402,75 @@ namespace OptiWin.Tests
             Same("export EDITOR=nano\n", p.Files[bashrc], ".bashrc is exactly as it was");
         }
 
-        private static void TestTheTerminalSaysWhatIsMissing()
+        private static void TestTheTerminalInstallsWhatIsMissing()
         {
-            var engine = new Func<MemoryPlatform, TweakStatus>(p => new Engine(p, Catalog).GetStatus(T("developer.linux-terminal")));
+            TweakDef t = T("developer.linux-terminal");
+            Func<MemoryPlatform, TweakStatus> status = p => new Engine(p, Catalog).GetStatus(t);
+            string bash = Path.Combine(@"C:\Program Files\Git", "bin", "bash.exe");
 
+            // Without winget, only what is already there can be used.
             MemoryPlatform noTerminal = TerminalPc();
             noTerminal.OnPath.Remove("wt.exe");
-            Same("Windows Terminal is not installed", engine(noTerminal).Reason, "no Windows Terminal");
+            Same("Windows Terminal is not installed", status(noTerminal).Reason, "no Windows Terminal and no way to install it");
+            MemoryPlatform noBash = TerminalPc();
+            noBash.Files.Remove(bash);
+            Same("Install Git for Windows or Ubuntu first", status(noBash).Reason, "nothing to run Bash with and no way to install it");
 
+            // With winget, one click installs Git first.
+            MemoryPlatform fresh = TerminalPc();
+            fresh.Files.Remove(bash);
+            fresh.OnPath.Add("winget.exe");
+            fresh.Runner = (exe, args) =>
+            {
+                if (exe == "winget.exe" && args.StartsWith("install --id Git.Git", StringComparison.Ordinal)) fresh.Files[bash] = "";
+                return new ProcessResult { Started = true };
+            };
+            Same(TweakState.Off, status(fresh).State, "offered even though Git is missing");
+            Check(new Engine(fresh, Catalog).Apply(new[] { t })[0].Ok, "one click");
+            Check(fresh.Commands.Any(c => c.StartsWith("winget.exe install --id Git.Git ", StringComparison.Ordinal)), "Git was installed first");
+            Check(fresh.Files[TerminalSettings(fresh)].Contains("\"defaultProfile\": \"Bash (OptiWin)\""), "then Bash opens by default");
+
+            var failing = TerminalPc();
+            failing.Files.Remove(bash);
+            failing.OnPath.Add("winget.exe");
+            failing.Runner = (exe, args) => new ProcessResult { Started = true, ExitCode = 1 };
+            var failingEngine = new Engine(failing, Catalog);
+            ChangeResult r = failingEngine.Apply(new[] { t })[0];
+            Check(!r.Ok && r.Error.Contains("Git for Windows could not be installed"), "a failed download says so");
+            Check(failingEngine.LoadState().Count == 0 && !failing.Files[TerminalSettings(failing)].Contains("OptiWin"), "and nothing is half done");
+
+            // Windows Terminal never opened: OptiWin writes the first settings file, and undo leaves PowerShell first.
             MemoryPlatform neverOpened = TerminalPc();
             neverOpened.Files.Remove(TerminalSettings(neverOpened));
-            Same("Open Windows Terminal once, then come back here", engine(neverOpened).Reason, "Windows Terminal never opened");
-
-            MemoryPlatform noBash = TerminalPc();
-            noBash.Files.Remove(Path.Combine(@"C:\Program Files\Git", "bin", "bash.exe"));
-            Same("Install Git for Windows (below) or Ubuntu first", engine(noBash).Reason, "nothing to run Bash with");
+            var engine = new Engine(neverOpened, Catalog);
+            Check(engine.Apply(new[] { t })[0].Ok, "works before Windows Terminal was ever opened");
+            Check(neverOpened.Files[TerminalSettings(neverOpened)].Contains("\"defaultProfile\": \"Bash (OptiWin)\""), "Bash opens first");
+            Check(engine.Undo(new[] { t.Id })[0].Ok, "undoes");
+            Check(neverOpened.Files[TerminalSettings(neverOpened)].Contains("\"defaultProfile\": \"{61c54bbd-c2c6-5271-96e7-009a87ff44bf}\""), "Windows PowerShell opens first again, as by default");
 
             // With Ubuntu installed, the terminal opens Ubuntu itself.
             noBash.RegSet(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Lxss\{0e1d2c3b-4a59-6877-8695-a4b3c2d1e0f9}", "DistributionName", RegKind.String, "Ubuntu");
-            Same(TweakState.Off, engine(noBash).State, "Ubuntu is enough");
-            Check(new Engine(noBash, Catalog).Apply(new[] { T("developer.linux-terminal") })[0].Ok, "applies");
+            Same(TweakState.Off, status(noBash).State, "Ubuntu is enough");
+            Check(new Engine(noBash, Catalog).Apply(new[] { t })[0].Ok, "applies");
             Check(noBash.Files[TerminalSettings(noBash)].Contains("\"defaultProfile\": \"Ubuntu\""), "Ubuntu opens by default");
             Check(!noBash.Files[Path.Combine(@"C:\Users\demo", ".bashrc")].Contains("OptiWin"), "Git's .bashrc is left alone when Git is not there");
+        }
+
+        private static void TestAnInstallMakesDependentSettingsAvailable()
+        {
+            MemoryPlatform p; FakeElevator e;
+            Operations ops = NewOperations(out p, out e);
+            p.OnPath.Add("winget.exe");
+            p.Runner = (exe, args) =>
+            {
+                if (args.StartsWith("install --id Git.Git", StringComparison.Ordinal)) p.OnPath.Add("git.exe");
+                return new ProcessResult { Started = true, ExitCode = args.StartsWith("list", StringComparison.Ordinal) ? 1 : 0, Output = "false" };
+            };
+            Same(TweakState.NotApplicable, ops.ReadAll(true).Status["developer.git-long-paths"].State, "Git's setting waits for Git");
+            Outcome installed = ops.TurnOn(new[] { "developer.install-git" });
+            Check(installed.Results.Single().Ok, "Git installs");
+            Check(installed.After.Status.ContainsKey("developer.git-long-paths") && installed.After.Status["developer.git-long-paths"].State != TweakState.NotApplicable,
+                "and the setting that needs Git is offered right away, without restarting OptiWin");
         }
 
         private static void TestUbuntuIsInstalledWithTheOfficialCommand()
@@ -437,6 +499,22 @@ namespace OptiWin.Tests
             Same("https://example.com//x", Json.Str(o, "a"), "slashes inside text are kept");
             Same(2, Json.List(o, "b").Count, "trailing commas are accepted");
             Check(Json.ParseLenient(TerminalSettingsText) is Dictionary<string, object>, "a real settings file reads");
+        }
+    }
+}
+
+namespace OptiWin.Tests
+{
+    internal static partial class Tests
+    {
+        private static void TestANewerVersionIsNoticedAndNotAnOlderOne()
+        {
+            const string answer = "{ \"tag_name\": \"v2.4.0\", \"html_url\": \"https://github.com/ElyasAhm4di/opti_win/releases/tag/v2.4.0\" }";
+            Release r = Updates.Newer(answer, new Version(2, 3, 0, 0));
+            Check(r != null && r.Version == "2.4.0" && r.Url.EndsWith("v2.4.0", StringComparison.Ordinal), "2.4.0 is newer than 2.3.0");
+            Check(Updates.Newer(answer, new Version(2, 4, 0, 0)) == null, "the same version is not announced");
+            Check(Updates.Newer(answer, new Version(2, 5, 0, 0)) == null, "an older one neither");
+            Check(Updates.Newer("{ \"message\": \"Not Found\" }", new Version(2, 3, 0, 0)) == null, "an odd answer says nothing");
         }
     }
 }

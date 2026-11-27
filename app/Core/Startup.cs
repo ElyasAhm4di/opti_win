@@ -13,6 +13,7 @@ namespace OptiWin.Core
     {
         public const string ModuleKey = "Startup";
         public const string Later = "Can start later";
+        public const string Unsure = "Up to you";
         public const string Keep = "Better left on";
 
         private const string Approved = @"\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
@@ -44,7 +45,22 @@ namespace OptiWin.Core
             "asus", "asustek", "acer", "micro-star", "msi", "samsung", "huawei", "toshiba", "dynabook", "mcafee", "avg", "avast",
             "norton", "gen digital", "nortonlifelock", "symantec", "bitdefender", "kaspersky", "eset", "malwarebytes", "sophos",
             "trend micro", "f-secure", "avira", "webroot", "panda security", "bitwarden", "1password", "agilebits", "keepass",
-            "dashlane", "lastpass", "dropbox", "google drive", "icloud", "apple",
+            "dashlane", "lastpass", "dropbox", "google drive", "icloud", "apple", "keepassxc", "nordpass", "proton", "nextcloud",
+            "owncloud", "megasync", "syncthing", "pcloud", "backup", "veeam", "acronis", "backblaze", "macrium", "carbonite",
+            "nvda", "autohotkey",
+            // Tools OptiWin itself installs: they only work while running in the background.
+            "voidtools", "quicklook", "powertoys", "flow launcher",
+        };
+
+        // Apps known to be fine to start later: chat, games, music, browsers and updaters. Only these
+        // are proposed in bulk; an app OptiWin does not know is left to the person.
+        private static readonly string[] LaterWords =
+        {
+            "discord", "steam", "spotify", "teams", "skype", "zoom", "slack", "whatsapp", "telegram", "signal-desktop", "messenger",
+            "webex", "epic games", "epicgameslauncher", "eadesktop", "electronic arts", "origin", "ubisoft", "upc", "battle.net",
+            "gog galaxy", "galaxyclient", "riot client", "msedge", "microsoftedgeautolaunch", "opera", "brave",
+            "googlechromeautolaunch", "agcinvokerutility", "creative cloud", "ccleaner", "jusched", "utorrent", "bittorrent",
+            "cortana", "copilot", "clipchamp", "xbox",
         };
 
         private static readonly string[] KeepPrograms = { "onedrive.exe", "securityhealthsystray.exe", "ctfmon.exe", "googledrivefs.exe", "dropbox.exe" };
@@ -63,8 +79,8 @@ namespace OptiWin.Core
                 catch (Exception) { } // A key or folder that cannot be read is simply skipped.
             }
             try { found.AddRange(StoreApps(p)); } catch (Exception) { }
-            // Apps to look at first, then the ones better left alone; alphabetical inside each.
-            foreach (TweakDef t in found.OrderBy(t => t.Section == Keep).ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase))
+            // Apps that can wait first, then the unknown ones, then those better left alone; alphabetical inside each.
+            foreach (TweakDef t in found.OrderBy(t => t.Section == Later ? 0 : t.Section == Unsure ? 1 : 2).ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase))
                 catalog.Add(t);
         }
 
@@ -102,13 +118,14 @@ namespace OptiWin.Core
             string fallback = name.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - 4) : name;
             string title = identity != null && !string.IsNullOrEmpty(identity.Description) ? identity.Description : fallback;
             if (title.Length > 60) title = title.Substring(0, 57) + "...";
-            bool keep = Essential(program, identity);
+            string section = Essential(program, identity) ? Keep
+                : KnownLater(name + " " + command + " " + (identity == null ? "" : identity.Description + " " + identity.Company)) ? Later : Unsure;
 
             var t = new TweakDef
             {
                 Id = "startup." + source.Key + "." + Hash(name),
                 Module = ModuleKey,
-                Section = keep ? Keep : Later,
+                Section = section,
                 Title = title,
                 Why = identity != null && !string.IsNullOrEmpty(identity.Company) ? "By " + identity.Company.TrimEnd('.') + "." : "Starts with Windows.",
                 Kind = TweakKind.Custom,
@@ -148,7 +165,7 @@ namespace OptiWin.Core
         {
             "realtek", "nvidia", "intel", "dolby", "advancedmicrodevices", "synaptics", "elantech", "lenovo", "dellinc", "ad2f1837",
             "asus", "sechealthui", "waves", "logitech", "razer", "corsair", "samsung", "bitwarden", "1password", "agilebits",
-            "dropbox", "icloud", "appleinc", "mcafee", "nortonlifelock", "avast", "avg",
+            "dropbox", "icloud", "appleinc", "mcafee", "nortonlifelock", "avast", "avg", "vpn", "protonag", "bitdefender",
         };
 
         /// <summary>Store apps that start with Windows (Teams, Spotify, WhatsApp...), as Task Manager lists them.</summary>
@@ -177,7 +194,7 @@ namespace OptiWin.Core
             {
                 Id = "startup.store." + Hash(family + "\\" + task),
                 Module = ModuleKey,
-                Section = StoreKeep.Any(k => lower.Contains(k)) ? Keep : Later,
+                Section = StoreKeep.Any(k => lower.Contains(k)) ? Keep : KnownLater(package + " " + StoreName(package)) ? Later : Unsure,
                 Title = StoreName(package),
                 Why = "An app from the Microsoft Store.",
                 Kind = TweakKind.Custom,
@@ -225,6 +242,13 @@ namespace OptiWin.Core
             return space > 0 ? c.Substring(0, space) : c;
         }
 
+        /// <summary>True for apps known to be fine to start later (chat, games, music, browsers, updaters).</summary>
+        public static bool KnownLater(string about)
+        {
+            string text = " " + (about ?? "").ToLowerInvariant() + " ";
+            return LaterWords.Any(word => ContainsWord(text, word));
+        }
+
         public static bool Essential(string program, AppIdentity identity)
         {
             string path = (program ?? "").Replace('/', '\\').ToLowerInvariant();
@@ -232,7 +256,7 @@ namespace OptiWin.Core
             string file = path.Substring(path.LastIndexOf('\\') + 1);
             if (KeepPrograms.Any(k => file == k)) return true;
             string about = " " + ((identity == null ? "" : identity.Company + " " + identity.Description) ?? "").ToLowerInvariant() + " ";
-            return KeepPublishers.Any(word => ContainsWord(about, word));
+            return KeepPublishers.Any(word => ContainsWord(about, word)) || about.Contains("vpn");
         }
 
         private static bool ContainsWord(string text, string word)

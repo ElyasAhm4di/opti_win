@@ -512,12 +512,27 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
                 return names.FirstOrDefault(n => n.StartsWith("Ubuntu", StringComparison.OrdinalIgnoreCase)) ?? names.FirstOrDefault();
             }
 
+            /// <summary>What is missing and cannot be installed here. Anything winget can install is installed by Apply.</summary>
             public static string Unavailable(IPlatform p)
             {
+                if (p.FindOnPath("winget.exe") != null) return null;
                 if (p.FindOnPath("wt.exe") == null) return "Windows Terminal is not installed";
-                if (Settings(p) == null) return "Open Windows Terminal once, then come back here";
-                if (GitBash(p) == null && Distribution(p) == null) return "Install Git for Windows (below) or Ubuntu first";
+                if (GitBash(p) == null && Distribution(p) == null) return "Install Git for Windows or Ubuntu first";
                 return null;
+            }
+
+            /// <summary>Where Windows Terminal keeps its settings once it has been opened.</summary>
+            private static string DefaultSettings(IPlatform p)
+            {
+                return Path.Combine(p.LocalAppData, "Packages", "Microsoft.WindowsTerminal_8wekyb3d8bbwe", "LocalState", "settings.json");
+            }
+
+            private const string PowerShellProfile = "{61c54bbd-c2c6-5271-96e7-009a87ff44bf}";
+
+            private static void Install(IPlatform p, string id, string name)
+            {
+                ProcessResult r = p.Run("winget.exe", "install --id " + id + " --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", 900000);
+                if (!r.Started || r.ExitCode != 0) throw new InvalidOperationException(name + " could not be installed (code " + r.ExitCode + "). Check the internet connection and try again.");
             }
 
             private static string Shell(IPlatform p) { return Distribution(p) ?? ProfileName; }
@@ -561,10 +576,11 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
             public Dictionary<string, object> Backup(IPlatform p, TweakDef t)
             {
                 string settings = Settings(p);
-                System.Text.RegularExpressions.Match m = DefaultLine.Match(p.ReadFile(settings) ?? "");
+                System.Text.RegularExpressions.Match m = DefaultLine.Match(settings == null ? "" : p.ReadFile(settings) ?? "");
                 return new Dictionary<string, object>
                 {
                     { "settings", settings },
+                    { "settingsExisted", settings != null },
                     { "default", m.Success ? m.Groups[1].Value : null },
                     { "fragment", p.FileExists(Fragment(p)) },
                     { "bashrc", p.FileExists(Bashrc(p)) },
@@ -573,8 +589,21 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
 
             public void Apply(IPlatform p, TweakDef t)
             {
+                // One click does it all: what is missing is installed first.
+                if (p.FindOnPath("wt.exe") == null) Install(p, "Microsoft.WindowsTerminal", "Windows Terminal");
+                if (GitBash(p) == null && Distribution(p) == null)
+                {
+                    Install(p, "Git.Git", "Git for Windows");
+                    if (GitBash(p) == null) throw new InvalidOperationException("Git for Windows was installed, but its Bash was not found.");
+                }
+
+                // Never opened: Windows Terminal reads a settings file that only says which profile opens first.
                 string settings = Settings(p);
-                if (settings == null) throw new InvalidOperationException("Windows Terminal's settings were not found. Open Windows Terminal once, then try again.");
+                if (settings == null)
+                {
+                    settings = DefaultSettings(p);
+                    p.WriteFile(settings, "{\n    \"defaultProfile\": \"" + PowerShellProfile + "\"\n}\n", false);
+                }
                 string text = p.ReadFile(settings);
                 if (!DefaultLine.IsMatch(text)) throw new InvalidOperationException("Windows Terminal's settings have no default profile line.");
 
@@ -586,7 +615,8 @@ if (-not (Get-Command -Name which -ErrorAction SilentlyContinue)) {
             public void Undo(IPlatform p, TweakDef t, Dictionary<string, object> backup)
             {
                 string settings = Json.Str(backup, "settings") ?? Settings(p);
-                string previous = Json.Str(backup, "default");
+                // When OptiWin wrote the first settings file, Windows PowerShell opens first again, as by default.
+                string previous = Json.Str(backup, "default") ?? (Json.Bool(backup, "settingsExisted", true) ? null : PowerShellProfile);
                 string text = settings == null ? null : p.ReadFile(settings);
                 if (text != null && previous != null)
                     p.WriteFile(settings, DefaultLine.Replace(text, "\"defaultProfile\": \"" + Escape(previous) + "\"", 1), false);

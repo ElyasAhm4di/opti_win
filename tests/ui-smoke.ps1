@@ -221,7 +221,7 @@ try {
         Invoke-Element (Find-Element 'Use the Mac look' $T::Button)
         Find-Element 'Apply the Mac look' | Out-Null
         Invoke-Element (Find-Element '^Apply \(\d+\)$' $T::Button -Like)
-        Find-Element 'The Mac look is on' -TimeoutSeconds 30 | Out-Null
+        Find-Element '^The Mac look is on\. The taskbar now hides' $null -TimeoutSeconds 30 -Like | Out-Null
         Find-Element 'In use' | Out-Null
         Save-Screen 'window-6-mac-look'
         Select-Element (Find-Element 'History' $T::RadioButton)
