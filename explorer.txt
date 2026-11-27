@@ -1,0 +1,2 @@
+File Explorer processes before: 1, after: 1, back after 211 ms
+ok    File Explorer restarted and came back

@@ -1,0 +1,21 @@
+﻿Window title: OptiWin (demo: nothing is changed on this PC)
+Window shown after 829 ms
+
+ok    home shows what there is to improve, startup apps included
+ok    review lists the changes, and applying them updates the home page
+ok    the notification undoes the whole batch
+ok    a section opens from the rail
+ok    flipping a switch without a click still applies the setting
+ok    a setting that was already in place cannot be switched off by mistake
+ok    History lists the change and undoes it
+ok    an administrator setting goes through and can be undone
+ok    installing a tool shows progress and ends as installed
+ok    uninstalling an app asks first
+ok    search finds settings and says so when there are none
+ok    a startup app is stopped and allowed again with its switch
+ok    the terminal is made Linux-like, and the bar says how to see it
+ok    a whole look is applied after its review, then everything is undone
+
+Memory in use: 117 MB working set, 87 MB private
+
+0 failed.

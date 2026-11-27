@@ -1,0 +1,57 @@
+Windows build 26100, screen 1024x768
+ok    on  desktop.taskbar-left
+ok    on  desktop.search-icon
+ok    on  desktop.task-view-button
+ok    on  desktop.copilot-button
+ok    on  desktop.widgets
+ok    visible: icons moved to the left of the taskbar
+ok    visible: the middle of the taskbar changed (search box and Task view gone)
+ok    on  look.clean-desktop
+ok    visible: desktop icons are hidden
+ok    on  look.dark-mode
+ok    on  look.solid-surfaces
+ok    visible: the taskbar turned dark
+ok    off look.solid-surfaces
+ok    off look.dark-mode
+ok    off look.clean-desktop
+ok    off desktop.widgets
+ok    off desktop.copilot-button
+ok    off desktop.task-view-button
+ok    off desktop.search-icon
+ok    off desktop.taskbar-left
+ok    visible: the taskbar is exactly as it was after undoing
+ok    visible: the desktop icons are back after undoing
+ok    mac look.taskbar-center
+ok    mac look.taskbar-autohide
+ok    mac look.search-hidden
+ok    mac desktop.task-view-button
+ok    mac desktop.widgets
+ok    mac desktop.copilot-button
+ok    mac look.clean-desktop
+ok    mac look.wallpaper-dusk
+info  taskbar window: 0,766 to 1024,814
+ok    visible: the Mac look's dusk wallpaper fills the screen
+ok    visible: the taskbar slid away: the wallpaper shows down to the bottom edge
+ok    put back look.taskbar-autohide
+ok    linux desktop.taskbar-left
+ok    linux look.search-hidden
+ok    linux desktop.task-view-button
+ok    linux desktop.widgets
+ok    linux desktop.copilot-button
+ok    linux look.dark-mode
+ok    linux look.clean-desktop
+ok    linux look.wallpaper-aurora
+info  taskbar window: 0,720 to 1024,768
+ok    visible: the Linux look's aurora wallpaper fills the screen
+ok    visible: the taskbar stays put again (Windows reports auto-hide off)
+ok    undo look.search-hidden
+ok    undo desktop.task-view-button
+ok    undo desktop.widgets
+ok    undo desktop.copilot-button
+ok    undo look.clean-desktop
+ok    undo desktop.taskbar-left
+ok    undo look.dark-mode
+ok    undo look.wallpaper-aurora
+ok    visible: the original wallpaper is back after undoing the styles
+ok    visible: the taskbar is exactly as it was after undoing the styles
+ok    everything is back as it was

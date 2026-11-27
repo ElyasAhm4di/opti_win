@@ -1,0 +1,78 @@
+﻿== OS
+Microsoft Windows NT 10.0.26100.0
+
+== winget
+v1.11.510
+search 'QuickLook':
+   The source requires the current machine's 2-letter geographic region to be sent to the backend service to function properly (ex. "US").
+   
+   Name      Id                 Version Match                  Source
+   -------------------------------------------------------------------
+   QuickLook 9NV4BS3L1H4S       Unknown                        msstore
+   quicklook GuoJikun.QuickLook 1.0.0   ProductCode: quicklook winget
+   QuickLook QL-Win.QuickLook   4.5.0                          winget
+   Seer      ccseer.Seer        4.9.0   Tag: quicklook         winget
+search 'Quick Look':
+   
+   -
+   
+   No package found matching input criteria.
+QL-Win.QuickLook => exit 0 ::  | - |  | Found QuickLook [QL-Win.QuickLook]
+Starship.Starship => exit -1 ::  | - |  | Found starship [Starship.Starship]
+DEVCOM.JetBrainsMonoNerdFont => exit -1 ::  | - |  | Found JetBrainsMono Nerd Font [DEVCOM.JetBrainsMonoNerdFont]
+Microsoft.PowerToys => exit -1 ::  | - |  | Found PowerToys [Microsoft.PowerToys]
+voidtools.Everything => exit -1 ::  | - |  | Found Everything [voidtools.Everything]
+Microsoft.WindowsTerminal => exit -1 ::  | - |  | Found Windows Terminal [Microsoft.WindowsTerminal]
+Microsoft.PowerShell => exit -1 ::  | - |  | Found PowerShell [Microsoft.PowerShell]
+Flow-Launcher.Flow-Launcher => exit -1 ::  | - |  | Found Flow Launcher [Flow-Launcher.Flow-Launcher]
+Git.Git => exit -1 ::  | - |  | Found Git [Git.Git]
+Microsoft.WSL => exit -1 ::  | - |  | Found Windows Subsystem for Linux [Microsoft.WSL]
+Canonical.Ubuntu.2404 => exit -1 ::  | - |  | Found Ubuntu 24.04 LTS [Canonical.Ubuntu.2404]
+
+== Windows Terminal
+wt.exe: C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps\wt.exe
+package: Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe  at C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.23.20211.0_x64__8wekyb3d8bbwe
+  bundled font: CascadiaCode.ttf
+  bundled font: CascadiaCodeItalic.ttf
+  bundled font: CascadiaMono.ttf
+  bundled font: CascadiaMonoItalic.ttf
+system font: CascadiaCode.ttf
+system font: CascadiaMono.ttf
+settings.json exists: True at C:\Users\runneradmin\AppData\Local\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json
+Fragments folder exists: False
+
+== Git
+bash.exe in Program Files: True
+GitForWindows InstallPath: C:\Program Files\Git
+
+== Run keys
+-- HKCU:\Software\Microsoft\Windows\CurrentVersion\Run
+-- HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+   AzureArcSetup = %windir%\AzureArcSetup\Systray\AzureArcSysTray.exe
+   SecurityHealth = %windir%\system32\SecurityHealthSystray.exe
+-- HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run
+== StartupApproved
+-- HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+-- HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder
+-- HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run
+   AzureArcSetup = 04 00 00 00 00 00 00 00 00 00 00 00
+   SecurityHealth = 04 00 00 00 00 00 00 00 00 00 00 00
+-- HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run32
+-- HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder
+   Service Fabric Local Cluster Manager.lnk = 04 00 00 00 00 00 00 00 00 00 00 00
+== Startup folders
+-- C:\Users\runneradmin\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup
+-- C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup
+   Service Fabric Local Cluster Manager.lnk
+
+== WSL
+Lxss key: True
+== Store app startup tasks
+   Microsoft.WindowsTerminal_8wekyb3d8bbwe\StartTerminalOnLoginTask State=0
+wsl.exe: C:\Windows\system32\wsl.exe
+
+== Antivirus (SecurityCenter2)
+
+== Wallpaper and screen
+WallPaper=C:\Windows\web\wallpaper\Windows\img0.jpg Style=10 Tile=0
+Primary screen: {X=0,Y=0,Width=1024,Height=768}

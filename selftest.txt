@@ -1,0 +1,98 @@
+Windows build 26100, administrator: True
+Antivirus reported as on: 
+
+ok    explorer.show-extensions
+ok    explorer.classic-context-menu
+ok    explorer.open-this-pc
+ok    explorer.compact-rows
+ok    explorer.hidden-files
+ok    explorer.pane-follows-folder
+ok    explorer.hide-gallery
+ok    explorer.hide-home
+skip  explorer.install-quicklook (would install software)
+ok    desktop.end-task
+ok    desktop.taskbar-left
+ok    desktop.never-combine
+ok    desktop.widgets
+ok    desktop.copilot-button
+ok    desktop.task-view-button
+ok    desktop.search-icon
+ok    desktop.start-no-promotions
+ok    desktop.start-no-account-nags
+ok    desktop.start-no-recent
+ok    desktop.scrollbars
+ok    desktop.alt-tab-windows
+ok    desktop.fast-menus
+ok    desktop.accessibility-shortcuts
+ok    desktop.clipboard-history
+ok    desktop.alt-shift
+ok    desktop.mouse-acceleration
+ok    look.dark-mode
+ok    look.solid-surfaces
+ok    look.clean-desktop
+ok    look.taskbar-center
+ok    look.taskbar-autohide
+ok    look.search-hidden
+ok    look.wallpaper-dusk
+ok    look.wallpaper-aurora
+ok    look.wallpaper-pastel
+ok    search.no-web
+ok    search.no-highlights
+ok    search.local-only
+ok    search.no-history
+skip  search.install-everything (would install software)
+skip  search.install-powertoys (would install software)
+ok    quiet.finish-setup
+ok    quiet.welcome-after-updates
+ok    quiet.tips
+ok    quiet.no-silent-apps
+ok    quiet.settings-suggestions
+ok    quiet.lock-screen
+ok    quiet.explorer-onedrive-ads
+ok    quiet.advertising-id
+ok    quiet.tailored-experiences
+ok    quiet.quick-access-recent
+ok    startup.edge-startup-boost
+ok    startup.edge-background
+ok    developer.linux-terminal
+skip  developer.install-ubuntu (cannot be undone)
+skip  developer.sudo (Needs Windows 11 version 24H2 or later)
+ok    developer.default-terminal (was already on)
+ok    developer.powershell-profile
+ok    developer.script-execution
+skip  developer.python-store-alias (cannot be undone)
+ok    developer.long-paths (was already on)
+ok    developer.git-long-paths
+skip  developer.install-git (would install software)
+skip  developer.install-starship (would install software)
+skip  developer.install-powershell7 (would install software)
+skip  developer.install-windows-terminal (would install software)
+ok    developer.developer-mode (was already on)
+ok    developer.quickedit-off
+ok    developer.utf8-system
+ok    apps.clipchamp (installed: False)
+ok    apps.news (installed: False)
+ok    apps.weather (installed: False)
+ok    apps.solitaire (installed: False)
+ok    apps.office-hub (installed: False)
+ok    apps.tips (installed: False)
+ok    apps.get-help (installed: False)
+ok    apps.feedback-hub (installed: True)
+ok    apps.cortana (installed: False)
+ok    registry redirection for elevated runs
+ok    operations round trip
+ok    elevated helper applies and undoes in a second process
+info  starts with Windows: Self Test (Up to you, Store app)
+info  starts with Windows: ServiceFabricLocalClusterManager (Up to you, StartupFolder)
+info  starts with Windows: AzureArcSetup (Better left on, Run)
+info  starts with Windows: Notepad (Better left on, Run)
+info  starts with Windows: Windows Security notification icon (Better left on, Run)
+ok    startup startup-entry: "Notepad" turned off (Binary:03000000587BAD8B867EDD01) and back (<none>)
+ok    startup startup-task: "Self Test" turned off (DWord:1) and back (DWord:2)
+skip  sudo check (Needs Windows 11 version 24H2 or later)
+ok    style mac: 8 settings on, wallpaper C:\Users\runneradmin\AppData\Local\Temp\OptiWinSelfTest-f5ab97ca1f2d4fa7bb35073cfafaa1cb\Wallpapers\dusk-1024x768.png
+ok    style linux: 8 settings on, wallpaper C:\Users\runneradmin\AppData\Local\Temp\OptiWinSelfTest-f5ab97ca1f2d4fa7bb35073cfafaa1cb\Wallpapers\aurora-1024x768.png
+ok    style clean: 5 settings on, wallpaper C:\Users\runneradmin\AppData\Local\Temp\OptiWinSelfTest-f5ab97ca1f2d4fa7bb35073cfafaa1cb\Wallpapers\pastel-1024x768.png
+ok    styles undone: the machine is as it was
+
+77 passed, 11 skipped, 0 failed.
